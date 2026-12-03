@@ -1,0 +1,49 @@
+# --- Secrets & local config ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+**/gcp-*.json
+**/*service-account*.json
+.localstack/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# --- Node / TypeScript ---
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# --- dbt ---
+warehouse/dbt/target/
+warehouse/dbt/dbt_packages/
+warehouse/dbt/logs/
+
+# --- DuckDB / local data ---
+*.duckdb
+*.duckdb.wal
+data/
+geo/raw/
+
+# --- Airflow ---
+orchestration/airflow/logs/
+
+# --- Editors & OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
