@@ -17,6 +17,11 @@ tasks:
       - sh: test -f .env
         msg: ".env not found. Copy .env.example to .env and fill in the values."
 
+  lint:
+    desc: Run all pre-commit hooks on all files
+    cmds:
+      - pre-commit run --all-files
+
   up:
     desc: Build and start the core services, wait until healthy
     deps: [env:check]
