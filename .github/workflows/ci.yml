@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PRE_COMMIT_VERSION: "4.6.2"
+  TASK_VERSION: "3.54.0"
+
+jobs:
+  lint:
+    name: Lint and secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Run pre-commit hooks on all files
+        run: pipx run "pre-commit==${PRE_COMMIT_VERSION}" run --all-files --show-diff-on-failure
+
+  database:
+    name: Database image smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install Task (pinned, checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          base="https://github.com/go-task/task/releases/download/v${TASK_VERSION}"
+          curl -fsSLO "${base}/task_linux_amd64.tar.gz"
+          curl -fsSLO "${base}/task_checksums.txt"
+          grep " task_linux_amd64.tar.gz$" task_checksums.txt | sha256sum --check
+          tar -xzf task_linux_amd64.tar.gz task
+          sudo install task /usr/local/bin/task
+          task --version
+
+      - name: Create .env for CI
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+
+      - name: Build and start PostgreSQL
+        run: task up
+
+      - name: Run smoke test
+        run: task db:check
+
+      - name: Show database log on failure
+        if: failure()
+        run: docker compose --profile core logs postgres
+
+      - name: Stop services
+        if: always()
+        run: docker compose --profile core down -v
