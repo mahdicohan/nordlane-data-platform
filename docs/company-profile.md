@@ -1,0 +1,113 @@
+# Nordlane Parcel: company profile
+
+Nordlane Parcel is a fictional last-mile carrier. This page describes the business that the synthetic data simulates. The machine-readable version is [`config/company_profile.yaml`](../config/company_profile.yaml); the generator reads every parameter from there.
+
+## Company
+
+- Founded 2019 in Stockholm. Delivers parcels for online retailers to homes and parcel lockers, and picks up returns.
+- Phase 1 service area: Stockholm and eight neighbouring municipalities (Solna, Sundbyberg, Nacka, Lidingö, Danderyd, Sollentuna, Huddinge, Järfälla), about 1.7 million residents. Göteborg is planned next.
+- About 650,000 unique recipients over the simulated period (Sep 2025 to Jan 2026), stored only as pseudonymised IDs.
+
+## Network and fleet
+
+| Site | Type | Role |
+|---|---|---|
+| Hub South | Terminal | Southern and eastern zones, 6,000 parcels/hour sorting |
+| Hub North | Terminal | Northern and western zones, 4,500 parcels/hour |
+| City Micro-hub | Micro-hub | Inner-city cargo bike routes |
+
+Each vehicle can run a day tour (09 to 16) and an evening tour (17 to 22). Tour size is limited by courier time, not only by the load space.
+
+| Vehicle | Count | Parcels per tour (day / evening) | Notes |
+|---|---|---|---|
+| Electric van | 120 | 120 / 80 | Own fleet, zero tailpipe emissions |
+| Cargo bike | 45 | 45 / 35 | Inner city only |
+| Partner van (diesel/HVO) | up to 60 per day | 120 / 80 | Booked when own capacity is not enough, 42 SEK per parcel |
+
+Peak capacity: 120 × 200 + 45 × 80 + 60 × 200 = **39,600 parcels per day**, which covers the planned peak of about 38,000.
+
+**Couriers:** 300 employed (full-time and part-time), about 85% of contracted shifts worked. One courier shift per tour: day shifts are paid 8 hours (7 on the route), evening shifts 6 hours (5 on the route), at a fully loaded 300 SEK per paid hour. A normal day needs about 200 shifts.
+
+## Retailers
+
+| Tier | Retailers | Share of parcels | Contract discount |
+|---|---|---|---|
+| Large | 10 | 50% | 15% |
+| Medium | 40 | 35% | 7% |
+| Small | 90 | 15% | 0% |
+
+| Segment | Retailers | Share of parcels | Return rate |
+|---|---|---|---|
+| E-commerce | 70 | 45% | 8% |
+| Fashion | 45 | 30% | 25% |
+| Pharmacy | 10 | 10% | 1% |
+| Groceries | 15 | 15% | 0% |
+
+Groceries have no return shipments. A refused grocery delivery is recorded as a failed delivery with a reason, not as a return. SLA target for all retailers: 95% on time.
+
+## Volume
+
+- **18,000 parcels** on an average weekday (Monday to Friday). Mondays are higher (weekend orders), Fridays lower, Saturdays reduced, Sundays closed except four Sundays around Black Friday and Christmas.
+- Daily demand is normal volume × weekday factor × season factor. On campaign days a single campaign factor replaces both, so weekend backlog and campaign demand are not counted twice.
+- Black Friday (28 Nov 2025): about 36,000 parcels. Cyber Monday (1 Dec): about 37,800. Christmas peak until 19 Dec. Closed 24 to 26 Dec, 1 Jan and 6 Jan.
+
+## Services and revenue
+
+Prices are **contract list rates paid by the retailer**, not the shipping fee the consumer sees. Realised revenue is the list rate minus the retailer's tier discount, excluding VAT.
+
+| Service | Share | List rate (SEK) | Promise |
+|---|---|---|---|
+| Evening home delivery | 45% | 55 | 2-hour window, 17 to 21 |
+| Same-day delivery | 12% | 75 | Order by 12:00, delivered 18 to 22 |
+| Parcel locker | 28% | 32 | In the locker by 12:00 next day |
+| Express | 3% | 139 | Within 2 hours |
+| Cold chain (groceries, pharmacy) | 12% | 95 | 2-hour window, 16 to 22 |
+
+Average list rate is about 58 SEK. After discounts, realised **outbound revenue is about 52 SEK per parcel**.
+
+**Returns are reported separately** (reverse logistics): home pickup 45 SEK (40% of returns), locker drop-off 25 SEK (60%). A return is counted against the month of the original delivery and keeps its own dates: return requested, picked up or dropped off, and handed back to the retailer. Fashion returns peak in early January.
+
+## Costs
+
+| Cost | Assumption |
+|---|---|
+| Courier time | 300 SEK per paid hour |
+| Electric van | 450 SEK per day + 4.50 SEK per km |
+| Cargo bike | 150 SEK per day + 0.50 SEK per km |
+| Partner van | 42 SEK per parcel |
+| Hub handling | 9 SEK per parcel |
+| Overhead | 6 SEK per parcel |
+
+Rough normal-day check: about 200 courier shifts cost about 25 SEK per parcel, vehicles about 6 SEK, hub and overhead 15 SEK, so about **46 to 47 SEK per delivered parcel** against about 52 SEK revenue. Lockers and dense routes carry the margin; failed attempts and partner vans eat it.
+
+## Deliveries and failures
+
+- About 5% of first home attempts fail. Reasons: recipient not home, access problem, route delay, wrong address, refused, damaged. Snow increases failures.
+- One free re-delivery, then the parcel goes to the nearest locker. About 1.5% of locker deliveries find the locker full and go to the next locker.
+- Drive times come from OpenStreetMap routing. Real Stockholm weather adds delay (rain +8%, snow +30%, heavy snow +55%), and dark evenings from November to January add about 5%.
+- Status events from courier devices are stored as an immutable log with event time and ingestion time. Some arrive late, out of order or twice.
+
+## Sustainability
+
+**Zero-tailpipe share** = parcels delivered by electric vans or cargo bikes divided by all delivered parcels. HVO is a renewable fuel but not zero-tailpipe, so partner vans do not count. CO2 per parcel uses well-to-wheel factors (Swedish grid electricity for the own fleet, a diesel/HVO mix for partners).
+
+## Planned stories in the data
+
+1. **Black Friday overload in Västerort.** Demand in the zone rises by 110% but courier shifts by only 20%. Stops per route-hour jump and the on-time rate falls from about 94% to about 81%.
+2. **Lockers vs home delivery.** Locker parcels cost about 40% less to deliver and almost never fail.
+3. **Partner vans in peak week.** The zero-tailpipe share drops from about 100% to about 90% in Black Friday week.
+4. **January returns.** Fashion return pickups rise sharply in the first weeks of January.
+
+## Normal-day KPI ranges (build fails outside these)
+
+| KPI | Range |
+|---|---|
+| On-time rate | 92% to 96% |
+| First-attempt success | 92% to 97% |
+| Cost per delivered parcel | 42 to 52 SEK |
+| Realised revenue per parcel | 48 to 58 SEK |
+| Stops per route-hour (van / bike) | 10 to 18 / 8 to 14 |
+| ETA error P50 / P90 | 5 to 12 min / 20 to 40 min |
+| Zero-tailpipe share | 97% to 100% |
+
+Exact KPI definitions (numerators, denominators, owners) are in the metric catalogue.
