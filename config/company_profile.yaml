@@ -1,0 +1,202 @@
+# Nordlane Parcel company profile: the single source of truth for synthetic data.
+# Every generator parameter is read from this file. docs/company-profile.md describes it.
+# Money in SEK excl. VAT, distances in km, times in Europe/Stockholm local time.
+
+company:
+  name: Nordlane Parcel
+  code: nordlane
+  founded: 2019
+  country: SE
+  currency: SEK
+  timezone: Europe/Stockholm
+
+generator:
+  seed: 42
+  start_date: "2025-09-01"
+  end_date: "2026-01-31"
+
+service_area:
+  city: Stockholm
+  # Kommun codes (SCB). Phase 2 adds Goteborg.
+  municipalities:
+    - {code: "0180", name: Stockholm}
+    - {code: "0184", name: Solna}
+    - {code: "0183", name: Sundbyberg}
+    - {code: "0182", name: Nacka}
+    - {code: "0186", name: Lidingö}
+    - {code: "0162", name: Danderyd}
+    - {code: "0163", name: Sollentuna}
+    - {code: "0126", name: Huddinge}
+    - {code: "0123", name: Järfälla}
+  zones:
+    target_count: 12          # H3-based, non-overlapping, clipped to municipality boundaries
+    h3_resolution: 8
+  unique_recipients: 650000   # distinct pseudonymised recipients over the whole period, no names
+
+hubs:
+  - {code: HUB-S,   name: Hub South,      type: terminal,  lat: 59.2930, lon: 18.0050, sort_capacity_per_hour: 6000}
+  - {code: HUB-N,   name: Hub North,      type: terminal,  lat: 59.4160, lon: 17.9100, sort_capacity_per_hour: 4500}
+  - {code: MH-CITY, name: City Micro-hub, type: micro_hub, lat: 59.3360, lon: 18.0620, sort_capacity_per_hour: 1200}
+
+# A vehicle can run one tour per wave: a day tour and an evening tour.
+# parcels_per_tour is the practical load a courier can deliver in the wave (time-bound),
+# capacity_parcels is the physical load limit.
+fleet:
+  electric_van:
+    count: 120
+    home_hubs: [HUB-S, HUB-N]
+    capacity_parcels: 140
+    parcels_per_tour: {day: 120, evening: 80}
+    fixed_cost_per_day: 450
+    cost_per_km: 4.5
+    kwh_per_km: 0.25
+    zero_tailpipe: true
+  cargo_bike:
+    count: 45
+    home_hubs: [MH-CITY]
+    capacity_parcels: 45
+    parcels_per_tour: {day: 45, evening: 35}
+    fixed_cost_per_day: 150
+    cost_per_km: 0.5
+    kwh_per_km: 0.02
+    zero_tailpipe: true
+  partner_van:
+    max_per_day: 60           # booked only when own capacity is not enough
+    home_hubs: [HUB-S, HUB-N]
+    capacity_parcels: 140
+    parcels_per_tour: {day: 120, evening: 80}
+    price_per_parcel: 42      # paid to the partner, includes driver and vehicle
+    fuel: hvo_diesel_mix
+    kg_co2_per_km: 0.18       # well-to-wheel
+    zero_tailpipe: false
+  # Peak capacity: vans 120 x 200 + bikes 45 x 80 + partners 60 x 200 = 39,600 parcels
+
+couriers:
+  employed_headcount: 300     # full-time and part-time (evening wave)
+  availability: 0.85          # share of contracted shifts actually worked (leave, absence)
+  cost_per_paid_hour: 300     # fully loaded: wage, employer fees, holiday pay
+  shifts:
+    day:     {paid_hours: 8, route_hours: 7}    # 1 hour loading and return to hub
+    evening: {paid_hours: 6, route_hours: 5}
+  # One courier shift per tour. Scheduled shifts per day follow the planned tours.
+
+retailers:
+  # Volume is concentrated: 10 large retailers send half of all parcels.
+  tiers:
+    large:  {count: 10, volume_share: 0.50, discount: 0.15}
+    medium: {count: 40, volume_share: 0.35, discount: 0.07}
+    small:  {count: 90, volume_share: 0.15, discount: 0.00}
+  segments:
+    ecommerce: {count: 70, volume_share: 0.45, return_rate: 0.08}
+    fashion:   {count: 45, volume_share: 0.30, return_rate: 0.25}
+    pharmacy:  {count: 10, volume_share: 0.10, return_rate: 0.01}
+    groceries: {count: 15, volume_share: 0.15, return_rate: 0.00}   # refusals are failed deliveries, not returns
+  sla_on_time_target: 0.95
+
+volume:
+  normal_weekday_parcels: 18000      # average Monday to Friday outside campaigns
+  design_peak_parcels: 40000
+  parcels_per_home_stop: 1.12
+  # Daily demand = normal_weekday_parcels x weekday_factor x season_factor,
+  # except on campaign days, where the campaign factor replaces both.
+  weekday_factor: {mon: 1.15, tue: 1.05, wed: 1.00, thu: 0.95, fri: 0.85, sat: 0.45, sun: 0.00}
+  season_factor:
+    - {from: "2025-09-01", to: "2025-09-30", factor: 0.95}
+    - {from: "2025-10-01", to: "2025-10-31", factor: 1.00}
+    - {from: "2025-11-01", to: "2025-11-30", factor: 1.10}
+    - {from: "2025-12-01", to: "2025-12-19", factor: 1.45}   # Christmas peak
+    - {from: "2025-12-20", to: "2025-12-23", factor: 1.10}
+    - {from: "2025-12-27", to: "2025-12-31", factor: 0.80}
+    - {from: "2026-01-01", to: "2026-01-06", factor: 0.70}
+    - {from: "2026-01-07", to: "2026-01-31", factor: 0.90}
+  campaign_days:
+    - {date: "2025-11-24", factor: 1.60}   # Black Friday week
+    - {date: "2025-11-25", factor: 1.60}
+    - {date: "2025-11-26", factor: 1.60}
+    - {date: "2025-11-27", factor: 1.60}
+    - {date: "2025-11-28", factor: 2.00}   # Black Friday: 36,000 parcels
+    - {date: "2025-11-29", factor: 1.30}   # Saturday
+    - {date: "2025-11-30", factor: 0.80}   # extra Sunday operation
+    - {date: "2025-12-01", factor: 2.10}   # Cyber Monday: 37,800 parcels
+  extra_sundays: {dates: ["2025-12-07", "2025-12-14", "2025-12-21"], factor: 0.40}
+  closed_days: ["2025-12-24", "2025-12-25", "2025-12-26", "2026-01-01", "2026-01-06"]
+
+services:
+  # list_price = contract list rate paid by the retailer (not the consumer shipping fee).
+  # Realised revenue = list_price x (1 - retailer tier discount).
+  evening_home: {share: 0.45, list_price: 55,  window_hours: 2, slots: ["17-19", "19-21"]}
+  same_day:     {share: 0.12, list_price: 75,  window_hours: 4, slots: ["18-22"], order_cutoff: "12:00"}
+  locker:       {share: 0.28, list_price: 32,  promise: "next day 12:00"}
+  express:      {share: 0.03, list_price: 139, window_hours: 2}
+  cold_chain:   {share: 0.12, list_price: 95,  window_hours: 2, slots: ["16-18", "18-20", "20-22"], segments: [groceries, pharmacy]}
+
+returns:
+  # Reverse logistics is reported separately from outbound revenue.
+  # Return rate = returned parcels / delivered outbound parcels, by outbound delivery month.
+  days_to_return_lognormal: {median: 8, sigma: 0.6}
+  method_share: {home_pickup: 0.40, locker_dropoff: 0.60}
+  list_price: {home_pickup: 45, locker_dropoff: 25}
+  january_spike: {from: "2026-01-02", to: "2026-01-20", multiplier: 1.6}
+
+delivery_attempts:
+  home_first_attempt_failure_rate: 0.05
+  failure_reasons:              # share of failed home attempts
+    recipient_not_home: 0.55
+    access_problem: 0.20
+    route_delay: 0.08
+    wrong_address: 0.07
+    refused_by_recipient: 0.06
+    damaged_parcel: 0.04
+  locker_full_rate: 0.015       # parcel goes to the nearest locker with space
+  redelivery_policy: "one free re-delivery, then redirect to nearest locker"
+
+lockers:
+  count: 450
+  avg_compartments: 60
+
+costs:
+  hub_cost_per_parcel: 9
+  overhead_per_parcel: 6
+
+sustainability:
+  grid_kg_co2_per_kwh: 0.04     # Swedish electricity mix
+  # zero-tailpipe share = parcels delivered by electric vans or cargo bikes / all delivered parcels
+
+delivery_model:
+  waves:
+    day:     {start: "09:00", end: "16:00"}
+    evening: {start: "17:00", end: "22:00"}
+  service_minutes_lognormal: {house: {median: 2.5, sigma: 0.45}, apartment: {median: 4.0, sigma: 0.50}, cold_chain_extra: 1.5}
+  weather_delay_factor: {rain: 1.08, snow: 1.30, heavy_snow: 1.55}
+  weather_failure_multiplier: {snow: 1.3, heavy_snow: 1.8}
+  darkness_delay_factor: 1.05    # evening deliveries November to January
+  event_noise:                   # status events from courier devices
+    late_arriving_rate: 0.015    # arrives hours after it happened
+    out_of_order_rate: 0.005
+    duplicate_rate: 0.003        # same event_id sent again
+
+stories:
+  black_friday_zone_overload:
+    date: "2025-11-28"
+    zone_area: Västerort
+    demand_increase: 1.10        # +110% vs a normal Friday in that zone
+    courier_increase: 0.20       # only +20% courier shifts planned
+    expected_on_time_rate: 0.81  # vs about 0.94 on normal days
+  lockers_vs_home:
+    expected_cost_reduction: 0.40
+  peak_partner_carriers:
+    week_start: "2025-11-24"
+    expected_zero_tailpipe_share: 0.90   # about 1.00 on normal days
+  january_returns: {segment: fashion}
+
+kpi_sanity_ranges:
+  # The build fails if a normal-day KPI lands outside these ranges.
+  on_time_rate:                   {min: 0.92, max: 0.96}
+  first_attempt_success_rate:     {min: 0.92, max: 0.97}
+  cost_per_delivered_parcel_sek:  {min: 42,   max: 52}
+  realised_revenue_per_parcel_sek: {min: 48,  max: 58}
+  stops_per_route_hour_van:       {min: 10,   max: 18}
+  stops_per_route_hour_bike:      {min: 8,    max: 14}
+  eta_error_p50_minutes:          {min: 5,    max: 12}
+  eta_error_p90_minutes:          {min: 20,   max: 40}
+  zero_tailpipe_share:            {min: 0.97, max: 1.00}
