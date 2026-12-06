@@ -48,5 +48,21 @@ services:
       - ./db/migrations:/flyway/sql:ro
     mem_limit: 512m
 
+  gdal:
+    profiles: [geo]
+    image: ghcr.io/osgeo/gdal:alpine-small-3.13.3@sha256:58e21a794e3e49c2882a078cf39625aa8d1f86188e0273f74156e9f3f3cd0253
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${POSTGRES_DB:-nordlane}
+    volumes:
+      - ./geo:/geo:ro
+    mem_limit: 1g
+
 volumes:
   pgdata:
