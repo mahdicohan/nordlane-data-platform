@@ -28,9 +28,37 @@ service_area:
     - {code: "0163", name: Sollentuna}
     - {code: "0126", name: Huddinge}
     - {code: "0123", name: Järfälla}
+  # Stockholm city districts (stadsdelsnämndsområden) from the city's open data.
+  # source_name is the name in that dataset, which uses the genitive form.
+  districts:
+    - {name: Norra innerstaden,    source_name: Norra innerstadens}
+    - {name: Kungsholmen,          source_name: Kungsholmens}
+    - {name: Södermalm,            source_name: Södermalms}
+    - {name: Bromma,               source_name: Bromma}
+    - {name: Hässelby-Vällingby,   source_name: Hässelby-Vällingby}
+    - {name: Järva,                source_name: Järva}
+    - {name: Hägersten-Älvsjö,     source_name: Hägersten-Älvsjö}
+    - {name: Skärholmen,           source_name: Skärholmens}
+    - {name: Enskede-Årsta-Vantör, source_name: Enskede-Årsta-Vantörs}
+    - {name: Farsta,               source_name: Farsta}
+    - {name: Skarpnäck,            source_name: Skarpnäcks}
+  # Delivery zones: groups of Stockholm districts, or of whole neighbouring municipalities.
+  # Each H3 cell belongs to the zone that contains the cell centre, so zones never overlap.
   zones:
-    target_count: 12          # H3-based, non-overlapping, clipped to municipality boundaries
-    h3_resolution: 8
+    h3_resolution: 9             # about 0.1 km2 per cell, edge about 175 m
+    definitions:
+      - {code: STO-01, name: Norra innerstaden,    home_hub: HUB-N, districts: [Norra innerstaden]}
+      - {code: STO-02, name: Kungsholmen,          home_hub: HUB-N, districts: [Kungsholmen]}
+      - {code: STO-03, name: Södermalm,            home_hub: HUB-S, districts: [Södermalm]}
+      - {code: STO-04, name: Västerort,            home_hub: HUB-N, districts: [Bromma, Hässelby-Vällingby, Järva]}
+      - {code: STO-05, name: Söderort väst,        home_hub: HUB-S, districts: [Hägersten-Älvsjö, Skärholmen]}
+      - {code: STO-06, name: Enskede-Årsta-Vantör, home_hub: HUB-S, districts: [Enskede-Årsta-Vantör]}
+      - {code: STO-07, name: Söderort öst,         home_hub: HUB-S, districts: [Farsta, Skarpnäck]}
+      - {code: STO-08, name: Solna-Sundbyberg,     home_hub: HUB-N, municipalities: ["0184", "0183"]}
+      - {code: STO-09, name: Sollentuna-Danderyd,  home_hub: HUB-N, municipalities: ["0163", "0162"]}
+      - {code: STO-10, name: Järfälla,             home_hub: HUB-N, municipalities: ["0123"]}
+      - {code: STO-11, name: Huddinge,             home_hub: HUB-S, municipalities: ["0126"]}
+      - {code: STO-12, name: Nacka-Lidingö,        home_hub: HUB-S, municipalities: ["0182", "0186"]}
   unique_recipients: 650000   # distinct pseudonymised recipients over the whole period, no names
 
 hubs:
@@ -178,7 +206,7 @@ delivery_model:
 stories:
   black_friday_zone_overload:
     date: "2025-11-28"
-    zone_area: Västerort
+    zone_code: STO-04             # Västerort
     demand_increase: 1.10        # +110% vs a normal Friday in that zone
     courier_increase: 0.20       # only +20% courier shifts planned
     expected_on_time_rate: 0.81  # vs about 0.94 on normal days
