@@ -34,7 +34,7 @@ warehouse/dbt/logs/
 # --- DuckDB / local data ---
 *.duckdb
 *.duckdb.wal
-data/
+/data/
 geo/raw/
 
 # --- Airflow ---
