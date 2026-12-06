@@ -1,0 +1,12 @@
+# Open data downloaded by `task geo:download` into geo/raw (not committed).
+# A changed file fails the checksum check; review the new version before updating it here.
+# Licences and attribution: docs/data-sources.md.
+sources:
+  - name: stockholm_districts
+    url: https://dataportalen.stockholm.se/dataportalen/Data/Stadsbyggnadskontoret/Stadskartans_Stadsdelsnamnder_2023.zip
+    file: Stadskartans_Stadsdelsnamnder_2023.zip
+    sha256: 21cb016bf3d26eaf5772643febbd5c43eb859c2b5c286dbdcee6dbf3d99ebbe9
+  - name: scb_municipalities
+    url: https://www.scb.se/contentassets/3443fea3fa6640f7a57ea15d9a372d33/shape_svenska_260225.zip
+    file: shape_svenska_260225.zip
+    sha256: 26a7030a23648ad25a69acee16f08974148eafd076bfa8dd76013060693f51f4

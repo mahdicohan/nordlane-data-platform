@@ -5,6 +5,8 @@ dotenv: ['.env']
 vars:
   COMPOSE: docker compose --profile core
   FLYWAY: docker compose --profile core --profile migrate run --rm flyway
+  GDAL: docker compose --profile core --profile geo run --rm gdal
+  PYTHON: uv run --project generator
 
 tasks:
   default:
@@ -85,3 +87,40 @@ tasks:
     deps: [env:check]
     cmds:
       - '{{.FLYWAY}} validate'
+
+  geo:download:
+    desc: Download the open geo data into geo/raw and verify checksums
+    cmds:
+      - '{{.PYTHON}} nordlane-download --sources geo/sources.yaml --target geo/raw'
+
+  geo:import:
+    desc: Load the downloaded boundary files into the geo_import schema
+    deps: [env:check]
+    cmds:
+      - '{{.GDAL}} sh /geo/import.sh'
+
+  ref:load:
+    desc: Load hubs, municipalities and zone definitions from the company profile
+    deps: [env:check]
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '{{.POSTGRES_HOST_PORT | default "15432"}}'
+      PGUSER: '{{.POSTGRES_USER}}'
+      PGPASSWORD: '{{.POSTGRES_PASSWORD}}'
+      PGDATABASE: '{{.POSTGRES_DB | default "nordlane"}}'
+    cmds:
+      - '{{.PYTHON}} nordlane-load-reference --config config/company_profile.yaml'
+
+  geo:zones:
+    desc: Build municipality boundaries, delivery zones and H3 cells
+    deps: [env:check]
+    cmds:
+      - '{{.COMPOSE}} exec -T postgres psql -v ON_ERROR_STOP=1 -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < geo/build_zones.sql'
+
+  geo:build:
+    desc: Run all geo steps in order (download, import, reference data, zones)
+    cmds:
+      - task: geo:download
+      - task: geo:import
+      - task: ref:load
+      - task: geo:zones
