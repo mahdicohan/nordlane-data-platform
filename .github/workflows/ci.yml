@@ -64,6 +64,17 @@ jobs:
       - name: Show migration status
         run: task db:info
 
+      - name: Install uv (pinned)
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          version: "0.13.10"
+
+      - name: Build delivery zones from open data
+        env:
+          # Fail if uv.lock is out of date instead of resolving new versions.
+          UV_LOCKED: "1"
+        run: task geo:build
+
       - name: Show database log on failure
         if: failure()
         run: docker compose --profile core logs postgres
