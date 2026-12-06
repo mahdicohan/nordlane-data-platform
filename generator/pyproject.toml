@@ -1,0 +1,20 @@
+[project]
+name = "nordlane"
+version = "0.1.0"
+description = "Reference data loading and synthetic data generation for the Nordlane Parcel data platform"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "psycopg[binary]>=3.3,<3.4",
+    "pyyaml>=6.0.3,<7",
+]
+
+[project.scripts]
+nordlane-download = "nordlane.download:main"
+nordlane-load-reference = "nordlane.load_reference:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = "==0.13.10"
