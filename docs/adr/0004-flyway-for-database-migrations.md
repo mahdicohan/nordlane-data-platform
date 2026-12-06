@@ -22,6 +22,7 @@ Flyway Community 13.13.0 (image `flyway/flyway:13.13.0-alpine`, pinned by digest
 - `flyway clean` is disabled, so the tool cannot drop the schema. A full reset uses `task reset`, which deletes the volume.
 - The history table lives in its own `flyway` schema, so readers and exports never see it.
 - Creating PostGIS and the other extensions needs superuser rights, so locally the migrations run as the bootstrap superuser. Tables are owned by that user, and the group roles `nordlane_reader` and `nordlane_writer` get access through default privileges. In production a platform admin would create the extensions once, and migrations would run as a dedicated owner role without superuser rights.
+- During a migration Flyway puts its own schema first in `search_path`. Objects created without a schema name land there, so every statement names its schema, including `CREATE EXTENSION ... SCHEMA public`. V1 checks where the extensions ended up.
 - Roles belong to the cluster, not to the database, so the role migration only creates them if they are missing.
 - The `afterConnect` callback in `db/migrations` sets `lock_timeout = '10s'` on every Flyway connection, so a migration that waits for a lock fails instead of blocking the queries queued behind it.
 - Versions are plain integers (`V1`, `V2`, ...). With several people working in parallel, two branches can pick the same number; a team would then switch to timestamp versions.
