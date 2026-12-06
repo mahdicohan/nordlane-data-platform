@@ -4,6 +4,7 @@ dotenv: ['.env']
 
 vars:
   COMPOSE: docker compose --profile core
+  FLYWAY: docker compose --profile core --profile migrate run --rm flyway
 
 tasks:
   default:
@@ -57,7 +58,30 @@ tasks:
       - '{{.COMPOSE}} exec postgres psql -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}}'
 
   db:check:
-    desc: Check server settings and that all required extensions install
+    desc: Check that all required extensions install, in a temporary database
+    deps: [env:check]
+    vars:
+      PSQL: '{{.COMPOSE}} exec -T postgres psql -v ON_ERROR_STOP=1 -U {{.POSTGRES_USER}}'
+    cmds:
+      # A separate database, so the check works before and after migrations.
+      - '{{.PSQL}} -d postgres -c "DROP DATABASE IF EXISTS image_check" -c "CREATE DATABASE image_check"'
+      - defer: '{{.PSQL}} -d postgres -c "DROP DATABASE IF EXISTS image_check"'
+      - '{{.PSQL}} -d image_check < infra/postgres/check_extensions.sql'
+
+  db:migrate:
+    desc: Apply pending database migrations with Flyway
     deps: [env:check]
     cmds:
-      - '{{.COMPOSE}} exec -T postgres psql -v ON_ERROR_STOP=1 -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < infra/postgres/check_extensions.sql'
+      - '{{.FLYWAY}} migrate'
+
+  db:info:
+    desc: Show applied and pending migrations
+    deps: [env:check]
+    cmds:
+      - '{{.FLYWAY}} info'
+
+  db:validate:
+    desc: Check that applied migrations match the files in db/migrations
+    deps: [env:check]
+    cmds:
+      - '{{.FLYWAY}} validate'

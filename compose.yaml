@@ -27,5 +27,26 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  flyway:
+    profiles: [migrate]
+    # Pinned by digest, like the PostgreSQL base image (see ADR-0002).
+    image: flyway/flyway:13.13.0-alpine@sha256:ebea270d71794bf0fd2bd4d0282dd12be324d0efc0a55a81c0f654180591c124
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-nordlane}
+      FLYWAY_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+      # The history table goes into its own schema, apart from the data.
+      FLYWAY_SCHEMAS: flyway
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+      FLYWAY_CLEAN_DISABLED: "true"
+      REDGATE_DISABLE_TELEMETRY: "true"
+    volumes:
+      - ./db/migrations:/flyway/sql:ro
+    mem_limit: 512m
+
 volumes:
   pgdata:
