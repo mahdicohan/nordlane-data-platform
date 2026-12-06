@@ -58,6 +58,12 @@ jobs:
       - name: Run smoke test
         run: task db:check
 
+      - name: Apply migrations to an empty database
+        run: task db:migrate
+
+      - name: Show migration status
+        run: task db:info
+
       - name: Show database log on failure
         if: failure()
         run: docker compose --profile core logs postgres
