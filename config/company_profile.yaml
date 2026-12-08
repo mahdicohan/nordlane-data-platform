@@ -18,30 +18,33 @@ generator:
 service_area:
   city: Stockholm
   # Kommun codes (SCB). Phase 2 adds Goteborg.
+  # population: residents on 2024-12-31 (SCB figures as published by SKR), used as
+  # control totals when the population grid is spread over the zones.
   municipalities:
-    - {code: "0180", name: Stockholm}
-    - {code: "0184", name: Solna}
-    - {code: "0183", name: Sundbyberg}
-    - {code: "0182", name: Nacka}
-    - {code: "0186", name: Lidingö}
-    - {code: "0162", name: Danderyd}
-    - {code: "0163", name: Sollentuna}
-    - {code: "0126", name: Huddinge}
-    - {code: "0123", name: Järfälla}
+    - {code: "0180", name: Stockholm,  population: 995574}
+    - {code: "0184", name: Solna,      population: 85974}
+    - {code: "0183", name: Sundbyberg, population: 56252}
+    - {code: "0182", name: Nacka,      population: 111893}
+    - {code: "0186", name: Lidingö,    population: 48336}
+    - {code: "0162", name: Danderyd,   population: 32440}
+    - {code: "0163", name: Sollentuna, population: 77615}
+    - {code: "0126", name: Huddinge,   population: 114173}
+    - {code: "0123", name: Järfälla,   population: 88526}
   # Stockholm city districts (stadsdelsnämndsområden) from the city's open data.
   # source_name is the name in that dataset, which uses the genitive form.
+  # population: residents on 2024-12-31 (Stockholms stad, Befolkningsöversikt 2024).
   districts:
-    - {name: Norra innerstaden,    source_name: Norra innerstadens}
-    - {name: Kungsholmen,          source_name: Kungsholmens}
-    - {name: Södermalm,            source_name: Södermalms}
-    - {name: Bromma,               source_name: Bromma}
-    - {name: Hässelby-Vällingby,   source_name: Hässelby-Vällingby}
-    - {name: Järva,                source_name: Järva}
-    - {name: Hägersten-Älvsjö,     source_name: Hägersten-Älvsjö}
-    - {name: Skärholmen,           source_name: Skärholmens}
-    - {name: Enskede-Årsta-Vantör, source_name: Enskede-Årsta-Vantörs}
-    - {name: Farsta,               source_name: Farsta}
-    - {name: Skarpnäck,            source_name: Skarpnäcks}
+    - {name: Norra innerstaden,    source_name: Norra innerstadens,    population: 155286}
+    - {name: Kungsholmen,          source_name: Kungsholmens,          population: 70932}
+    - {name: Södermalm,            source_name: Södermalms,            population: 130402}
+    - {name: Bromma,               source_name: Bromma,                population: 83118}
+    - {name: Hässelby-Vällingby,   source_name: Hässelby-Vällingby,    population: 76340}
+    - {name: Järva,                source_name: Järva,                 population: 95220}
+    - {name: Hägersten-Älvsjö,     source_name: Hägersten-Älvsjö,      population: 128794}
+    - {name: Skärholmen,           source_name: Skärholmens,           population: 38112}
+    - {name: Enskede-Årsta-Vantör, source_name: Enskede-Årsta-Vantörs, population: 105241}
+    - {name: Farsta,               source_name: Farsta,                population: 62085}
+    - {name: Skarpnäck,            source_name: Skarpnäcks,            population: 46407}
   # Delivery zones: groups of Stockholm districts, or of whole neighbouring municipalities.
   # Each H3 cell belongs to the zone that contains the cell centre, so zones never overlap.
   zones:
