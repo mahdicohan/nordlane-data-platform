@@ -28,13 +28,13 @@ $$;
 -- 2. Member areas of each zone, in WGS 84.
 --    Districts come from the city's own map; other municipalities from SCB.
 CREATE TEMP TABLE area ON COMMIT DROP AS
-SELECT z.area_type, z.zone_code,
+SELECT z.area_type, z.area_key, z.zone_code,
        ST_Multi(ST_CollectionExtract(ST_MakeValid(ST_Transform(d.geom, 4326)), 3)) AS geom
 FROM geo_import.zone_area AS z
 JOIN geo_import.stockholm_district AS d ON d.namn = z.area_key
 WHERE z.area_type = 'district'
 UNION ALL
-SELECT z.area_type, z.zone_code, m.boundary
+SELECT z.area_type, z.area_key, z.zone_code, m.boundary
 FROM geo_import.zone_area AS z
 JOIN ref.municipality AS m ON m.municipality_code = z.area_key
 WHERE z.area_type = 'municipality';
@@ -68,22 +68,27 @@ CREATE TEMP TABLE cell ON COMMIT DROP AS
 SELECT h3_polygon_to_cells(geom, 9) AS h3_cell
 FROM service_area;
 
--- 4. Each cell goes to the zone that contains its centre. A district wins over a
---    municipality, because the city's district borders are more precise than the
---    generalised SCB borders. A cell inside Stockholm that falls between district
---    and SCB borders goes to the nearest district, so the service area has no holes.
+-- 4. Each cell goes to the member area (and so the zone) that contains its centre.
+--    Precedence: a district that contains the centre, then a municipality that
+--    contains it, then the nearest district. Districts win because the city's
+--    borders are more precise than the generalised SCB borders; the nearest-district
+--    rule covers cells inside Stockholm that fall between the two, so there are no holes.
 CREATE TEMP TABLE cell_zone ON COMMIT DROP AS
-SELECT c.h3_cell,
-       COALESCE(
-           (SELECT a.zone_code FROM area AS a
-            WHERE a.area_type = 'district' AND ST_Covers(a.geom, p.centre) LIMIT 1),
-           (SELECT a.zone_code FROM area AS a
-            WHERE a.area_type = 'municipality' AND ST_Covers(a.geom, p.centre) LIMIT 1),
-           (SELECT a.zone_code FROM area AS a
-            WHERE a.area_type = 'district' ORDER BY a.geom <-> p.centre LIMIT 1)
-       ) AS zone_code
+SELECT c.h3_cell, a.area_type, a.area_key, a.zone_code
 FROM cell AS c
-CROSS JOIN LATERAL (SELECT h3_cell_to_geometry(c.h3_cell) AS centre) AS p;
+CROSS JOIN LATERAL (SELECT h3_cell_to_geometry(c.h3_cell) AS centre) AS p
+CROSS JOIN LATERAL (
+    SELECT area.area_type, area.area_key, area.zone_code
+    FROM area
+    ORDER BY CASE
+                 WHEN area.area_type = 'district' AND ST_Covers(area.geom, p.centre) THEN 1
+                 WHEN area.area_type = 'municipality' AND ST_Covers(area.geom, p.centre) THEN 2
+                 WHEN area.area_type = 'district' THEN 3
+                 ELSE 4
+             END,
+             area.geom <-> p.centre
+    LIMIT 1
+) AS a;
 
 -- 5. Zone polygons: the union of their cells, clipped to the service area.
 CREATE TEMP TABLE zone_shape ON COMMIT DROP AS
@@ -110,6 +115,11 @@ INSERT INTO ref.zone_h3_cell (h3_cell, zone_id)
 SELECT cz.h3_cell, z.zone_id
 FROM cell_zone AS cz
 JOIN ref.zone AS z USING (zone_code);
+
+-- The member area of each cell, used to scale the population to official totals.
+DELETE FROM geo_import.cell_area;
+INSERT INTO geo_import.cell_area (h3_cell, area_type, area_key)
+SELECT h3_cell, area_type, area_key FROM cell_zone;
 
 -- A zone removed from the config is deleted. This fails if lockers still use it.
 DELETE FROM ref.zone AS z
