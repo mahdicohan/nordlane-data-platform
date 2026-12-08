@@ -1,7 +1,8 @@
 """Load reference data from config/company_profile.yaml into PostgreSQL.
 
-Loads hubs, municipalities (code and name) and the zone definitions. Zone boundaries
-and H3 cells are built afterwards in SQL (geo/build_zones.sql).
+Loads hubs, municipalities (code and name) and the zone definitions with the official
+population of each member area. Zone boundaries, H3 cells and cell populations are built
+afterwards in SQL (geo/build_zones.sql, geo/build_cell_population.sql).
 Connection settings come from the standard PG* environment variables.
 """
 
@@ -16,6 +17,8 @@ def zone_area_rows(service_area: dict) -> list[tuple]:
     """One row per member area of each zone, with checks that the config is complete."""
     source_names = {d["name"]: d["source_name"] for d in service_area["districts"]}
     municipality_codes = {m["code"] for m in service_area["municipalities"]}
+    population = {("district", d["source_name"]): d["population"] for d in service_area["districts"]}
+    population |= {("municipality", m["code"]): m["population"] for m in service_area["municipalities"]}
     rows = []
     for order, zone in enumerate(service_area["zones"]["definitions"], start=1):
         members = [("district", source_names[name]) for name in zone.get("districts", [])]
@@ -23,7 +26,8 @@ def zone_area_rows(service_area: dict) -> list[tuple]:
         if not members:
             raise ValueError(f"zone {zone['code']} has no districts or municipalities")
         for area_type, area_key in members:
-            rows.append((area_type, area_key, zone["code"], zone["name"], order, zone["home_hub"]))
+            rows.append((area_type, area_key, zone["code"], zone["name"], order, zone["home_hub"],
+                         population[(area_type, area_key)]))
 
     used_districts = {key for kind, key, *_ in rows if kind == "district"}
     missing = set(source_names.values()) - used_districts
@@ -76,12 +80,14 @@ def main() -> None:
             [(m["code"], m["name"]) for m in service_area["municipalities"]],
         )
         # Replaced as a whole, so a zone removed from the config disappears here too.
+        # The cell assignment depends on it and is rebuilt by geo/build_zones.sql.
+        cur.execute("DELETE FROM geo_import.cell_area")
         cur.execute("DELETE FROM geo_import.zone_area")
         cur.executemany(
             """
             INSERT INTO geo_import.zone_area
-                (area_type, area_key, zone_code, zone_name, zone_order, home_hub_code)
-            VALUES (%s, %s, %s, %s, %s, %s)
+                (area_type, area_key, zone_code, zone_name, zone_order, home_hub_code, population)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             """,
             zone_rows,
         )

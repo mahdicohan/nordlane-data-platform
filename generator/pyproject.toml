@@ -6,11 +6,14 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     "psycopg[binary]>=3.3,<3.4",
     "pyyaml>=6.0.3,<7",
+    "truststore>=0.10,<1",
 ]
 
 [project.scripts]
 nordlane-download = "nordlane.download:main"
 nordlane-load-reference = "nordlane.load_reference:main"
+nordlane-load-population = "nordlane.load_population:main"
+nordlane-refresh-derived = "nordlane.refresh_derived:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]
