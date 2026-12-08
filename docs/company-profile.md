@@ -5,27 +5,27 @@ Nordlane Parcel is a fictional last-mile carrier. This page describes the busine
 ## Company
 
 - Founded 2019 in Stockholm. Delivers parcels for online retailers to homes and parcel lockers, and picks up returns.
-- Phase 1 service area: Stockholm and eight neighbouring municipalities (Solna, Sundbyberg, Nacka, Lidingö, Danderyd, Sollentuna, Huddinge, Järfälla), about 1.7 million residents. Göteborg is planned next.
+- Phase 1 service area: Stockholm and eight neighbouring municipalities (Solna, Sundbyberg, Nacka, Lidingö, Danderyd, Sollentuna, Huddinge, Järfälla), 1.61 million residents on 31 Dec 2024. Göteborg is planned next.
 - About 650,000 unique recipients over the simulated period (Sep 2025 to Jan 2026), stored only as pseudonymised IDs.
 
 ## Delivery zones
 
 Twelve zones, built from Stockholm's city districts (stadsdelsnämndsområden) and the neighbouring municipalities. Each zone is a set of H3 cells (resolution 9, about 0.1 km2), so zones never overlap. Why this design: [ADR-0005](adr/0005-delivery-zones-from-districts-on-h3.md).
 
-| Code | Zone | Built from | Home hub |
-|---|---|---|---|
-| STO-01 | Norra innerstaden | Norra innerstaden | Hub North |
-| STO-02 | Kungsholmen | Kungsholmen | Hub North |
-| STO-03 | Södermalm | Södermalm | Hub South |
-| STO-04 | Västerort | Bromma, Hässelby-Vällingby, Järva | Hub North |
-| STO-05 | Söderort väst | Hägersten-Älvsjö, Skärholmen | Hub South |
-| STO-06 | Enskede-Årsta-Vantör | Enskede-Årsta-Vantör | Hub South |
-| STO-07 | Söderort öst | Farsta, Skarpnäck | Hub South |
-| STO-08 | Solna-Sundbyberg | Solna, Sundbyberg | Hub North |
-| STO-09 | Sollentuna-Danderyd | Sollentuna, Danderyd | Hub North |
-| STO-10 | Järfälla | Järfälla | Hub North |
-| STO-11 | Huddinge | Huddinge | Hub South |
-| STO-12 | Nacka-Lidingö | Nacka, Lidingö | Hub South |
+| Code | Zone | Built from | Home hub | Residents (2024-12-31) |
+|---|---|---|---|---:|
+| STO-01 | Norra innerstaden | Norra innerstaden | Hub North | 155,286 |
+| STO-02 | Kungsholmen | Kungsholmen | Hub North | 70,932 |
+| STO-03 | Södermalm | Södermalm | Hub South | 130,402 |
+| STO-04 | Västerort | Bromma, Hässelby-Vällingby, Järva | Hub North | 254,678 |
+| STO-05 | Söderort väst | Hägersten-Älvsjö, Skärholmen | Hub South | 166,906 |
+| STO-06 | Enskede-Årsta-Vantör | Enskede-Årsta-Vantör | Hub South | 105,241 |
+| STO-07 | Söderort öst | Farsta, Skarpnäck | Hub South | 108,492 |
+| STO-08 | Solna-Sundbyberg | Solna, Sundbyberg | Hub North | 142,226 |
+| STO-09 | Sollentuna-Danderyd | Sollentuna, Danderyd | Hub North | 110,055 |
+| STO-10 | Järfälla | Järfälla | Hub North | 88,526 |
+| STO-11 | Huddinge | Huddinge | Hub South | 114,173 |
+| STO-12 | Nacka-Lidingö | Nacka, Lidingö | Hub South | 160,229 |
 
 ## Network and fleet
 
