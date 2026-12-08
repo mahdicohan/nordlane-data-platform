@@ -7,10 +7,11 @@ A checksum mismatch stops the build: the source has changed and must be reviewed
 import argparse
 import hashlib
 import sys
-import urllib.request
 from pathlib import Path
 
 import yaml
+
+from nordlane.http import open_url
 
 
 def sha256_of(path: Path) -> str:
@@ -23,7 +24,7 @@ def sha256_of(path: Path) -> str:
 
 def download(url: str, target: Path) -> None:
     partial = target.with_name(target.name + ".part")
-    with urllib.request.urlopen(url, timeout=120) as response, partial.open("wb") as f:
+    with open_url(url) as response, partial.open("wb") as f:
         while chunk := response.read(1 << 20):
             f.write(chunk)
     partial.replace(target)
