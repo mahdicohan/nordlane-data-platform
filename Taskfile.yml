@@ -93,21 +93,29 @@ tasks:
     cmds:
       - '{{.PYTHON}} nordlane-download --sources geo/sources.yaml --target geo/raw'
 
-  geo:import:
-    desc: Load the downloaded boundary files into the geo_import schema
-    deps: [env:check]
+  geo:refresh-derived:
+    desc: Refresh the weather data in geo/derived from their live sources (commit the result)
     cmds:
-      - '{{.GDAL}} sh /geo/import.sh'
+      - '{{.PYTHON}} nordlane-refresh-derived --sources geo/sources.yaml --config config/company_profile.yaml'
 
-  ref:load:
-    desc: Load hubs, municipalities and zone definitions from the company profile
+  geo:import:
+    desc: Load the downloaded boundary and population files into the geo_import schema
     deps: [env:check]
-    env:
+    # Connection settings for tools that run on the host (Python). Reused below as *pg_env.
+    env: &pg_env
       PGHOST: 127.0.0.1
       PGPORT: '{{.POSTGRES_HOST_PORT | default "15432"}}'
       PGUSER: '{{.POSTGRES_USER}}'
       PGPASSWORD: '{{.POSTGRES_PASSWORD}}'
       PGDATABASE: '{{.POSTGRES_DB | default "nordlane"}}'
+    cmds:
+      - '{{.GDAL}} sh /geo/import.sh'
+      - '{{.PYTHON}} nordlane-load-population --zip geo/raw/PD.Befolkningsfordelning.Totalbefolkning.lan01.zip'
+
+  ref:load:
+    desc: Load hubs, municipalities and zone definitions from the company profile
+    deps: [env:check]
+    env: *pg_env
     cmds:
       - '{{.PYTHON}} nordlane-load-reference --config config/company_profile.yaml'
 
@@ -117,10 +125,17 @@ tasks:
     cmds:
       - '{{.COMPOSE}} exec -T postgres psql -v ON_ERROR_STOP=1 -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < geo/build_zones.sql'
 
+  geo:population:
+    desc: Spread the SCB population grid over the H3 cells of the zones
+    deps: [env:check]
+    cmds:
+      - '{{.COMPOSE}} exec -T postgres psql -v ON_ERROR_STOP=1 -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < geo/build_cell_population.sql'
+
   geo:build:
-    desc: Run all geo steps in order (download, import, reference data, zones)
+    desc: Run all geo steps in order (download, import, reference data, zones, population)
     cmds:
       - task: geo:download
       - task: geo:import
       - task: ref:load
       - task: geo:zones
+      - task: geo:population

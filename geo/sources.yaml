@@ -1,6 +1,8 @@
-# Open data downloaded by `task geo:download` into geo/raw (not committed).
-# A changed file fails the checksum check; review the new version before updating it here.
+# Open data used to build the geographic reference data.
 # Licences and attribution: docs/data-sources.md.
+
+# Fixed files, downloaded by `task geo:download` into geo/raw (not committed).
+# A changed file fails the checksum check; review the new version before updating it here.
 sources:
   - name: stockholm_districts
     url: https://dataportalen.stockholm.se/dataportalen/Data/Stadsbyggnadskontoret/Stadskartans_Stadsdelsnamnder_2023.zip
@@ -10,3 +12,15 @@ sources:
     url: https://www.scb.se/contentassets/3443fea3fa6640f7a57ea15d9a372d33/shape_svenska_260225.zip
     file: shape_svenska_260225.zip
     sha256: 26a7030a23648ad25a69acee16f08974148eafd076bfa8dd76013060693f51f4
+  - name: scb_population_grid
+    url: https://share.scb.se/OV0105/Data/PD/Totalbefolkning/PD.Befolkningsfordelning.Totalbefolkning.lan01.zip
+    file: PD.Befolkningsfordelning.Totalbefolkning.lan01.zip
+    sha256: b5c69eb4d59c33f453d483ba5cdfd3ec9d0157f5099a11edf0c135f9575b512b
+
+# Sources that change over time. `task geo:refresh-derived` reads them and writes
+# small CSV files to geo/derived, which are committed, so builds do not depend on them.
+derived:
+  weather_daily:
+    url: https://archive-api.open-meteo.com/v1/archive
+    output: geo/derived/weather_daily.csv
+    location: {name: Stockholm, lat: 59.3293, lon: 18.0686}
