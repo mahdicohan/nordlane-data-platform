@@ -1,11 +1,14 @@
 # Data sources and licences
 
-All personal data in this project is synthetic. The sources below are real open data used to make places, borders and distances realistic. Files are downloaded by `task geo:download` into `geo/raw` and are not committed; `geo/sources.yaml` lists the URLs and checksums.
+All personal data in this project is synthetic. The sources below are real open data used to make places, borders, demand and weather realistic. Fixed files are downloaded by `task geo:download` into `geo/raw` and are not committed. Sources that change over time are read by `task geo:refresh-derived`, which writes small files to `geo/derived` that are committed. `geo/sources.yaml` lists all URLs and checksums.
 
 | Data | Source | Licence | Used for |
 |---|---|---|---|
 | Stockholm city districts (stadsdelsnämndsområden), 2023, 11 areas | Stockholms stad, Dataportalen: [SBK Stadskarta - Stadsdelsnämndsområden](https://dataportalen.stockholm.se/dataportalen/srv/swe/catalog.search#/metadata/719b8823-a3f2-41a1-9b32-0259e60afda7) | CC BY (see note) | Delivery zones inside Stockholm |
 | Municipality boundaries (kommuner), file of 2026-02-25 | SCB, [Digitala gränser](https://www.scb.se/hitta-statistik/regional-statistik-och-kartor/regionala-indelningar/digitala-granser/) | CC0 | Service area and zones in neighbouring municipalities |
+| Population per 1 km square, Stockholm county, 2024-12-31 | SCB, [Statistik på rutor](https://www.scb.se/vara-tjanster/oppna-data/oppna-geodata/statistik-pa-rutor/) (INSPIRE download) | CC0 | Where residents live inside each zone |
+| Residents per municipality and city district, 2024-12-31 | SCB (municipalities), Stockholms stad, Befolkningsöversikt 2024 (districts) | Published official statistics | Control totals for the population per zone (values in `config/company_profile.yaml`) |
+| Daily weather, Stockholm, 2025-09-01 to 2026-01-31 | [Open-Meteo](https://open-meteo.com/) historical weather API | CC BY 4.0 | Delays, failed deliveries, darkness (`geo/derived/weather_daily.csv`) |
 
 ## Notes
 
@@ -13,4 +16,16 @@ All personal data in this project is synthetic. The sources below are real open 
 
 **SCB municipality boundaries.** Generalised borders for maps. SCB advises Lantmäteriet data for exact borders; at the zone resolution used here (H3 cells of about 0.1 km2) the difference does not change the result. SCB data needs no attribution; "Källa: SCB" is added anyway. SWEREF 99 TM (EPSG:3006).
 
-**Updates.** Both publishers replace files from time to time. A new file fails the checksum in `geo/sources.yaml`; check the change, then update the URL and checksum in the same pull request.
+**Population grid.** Every feature in the INSPIRE file carries the same polygon (the county's bounding box); the 1 km square is only encoded in the feature id, for example `CRS3035RES1000mN4015000E4747000` (lower-left corner in EPSG:3035). The loader rebuilds the squares from the id. The file sums to 2,465,356 residents, the population of Stockholm county.
+
+**Population per zone.** Each square's residents are split between the H3 cells it overlaps, by share of area, and then the cells of each district or municipality are scaled to its official population. Without the scaling, residents leak across borders (a square on the Stockholm-Solna border is split by area, not by where people live) and coastal squares lose the part that lies in water: Lidingö kept only 27,381 of 48,336 residents. Known limitation: within an area all cells get the same factor, so coastal cells stay slightly under-weighted.
+
+**Weather.** One point (Stockholm city centre) represents the whole service area. Open-Meteo requires attribution: "Weather data by Open-Meteo.com".
+
+**Updates.** The publishers replace files from time to time. A new file fails the checksum in `geo/sources.yaml`; check the change, then update the URL and checksum in the same pull request.
+
+## Considered and not used
+
+| Data | Reason |
+|---|---|
+| GeoNames postal codes for Sweden | Coordinates are town centroids: the 3,453 codes in the service area sit on 74 points, so they cannot place a postal code. Postal codes will come from OpenStreetMap addresses instead. |
