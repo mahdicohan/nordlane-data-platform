@@ -152,6 +152,13 @@ tasks:
     cmds:
       - '{{.PYTHON}} nordlane-load-lockers --config config/company_profile.yaml --csv geo/derived/locker_sites.csv'
 
+  gen:demand:
+    desc: Generate recipients and parcels for the data window (replaces existing ones)
+    deps: [env:check]
+    env: *pg_env
+    cmds:
+      - '{{.PYTHON}} nordlane-generate-demand --config config/company_profile.yaml'
+
   geo:zones:
     desc: Build municipality boundaries, delivery zones and H3 cells
     deps: [env:check]
