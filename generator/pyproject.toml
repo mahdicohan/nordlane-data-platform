@@ -17,9 +17,19 @@ nordlane-calibrate-travel = "nordlane.calibrate_travel:main"
 nordlane-load-postal-codes = "nordlane.load_postal_codes:main"
 nordlane-refresh-derived = "nordlane.refresh_derived:main"
 
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0,<10",
+]
+
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]
 build-backend = "uv_build"
 
 [tool.uv]
 required-version = "==0.13.10"
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]

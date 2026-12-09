@@ -92,6 +92,11 @@ tasks:
     cmds:
       - '{{.FLYWAY}} validate'
 
+  test:generator:
+    desc: Run the generator unit tests (no database needed)
+    cmds:
+      - '{{.PYTHON}} pytest generator/tests'
+
   geo:download:
     desc: Download the open geo data into geo/raw and verify checksums
     cmds:
