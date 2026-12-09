@@ -1,0 +1,86 @@
+-- Rules the schema itself must enforce. Needs reference data (task geo:build, ref:business).
+-- Runs in one transaction that is rolled back; pgTAP is installed only for the test.
+\set ON_ERROR_STOP on
+\set QUIET on
+BEGIN;
+CREATE SCHEMA tap;
+CREATE EXTENSION pgtap SCHEMA tap;
+SET search_path = tap, public;
+
+SELECT plan(13);
+
+-- Extensions stay in the schemas V1 put them in.
+SELECT has_extension('public', 'postgis', 'postgis is in public');
+SELECT has_extension('public', 'h3', 'h3 is in public');
+SELECT has_extension('partman', 'pg_partman', 'pg_partman is in partman');
+
+-- Locations outside every zone are rejected by the zone trigger.
+SELECT throws_ok(
+    $$INSERT INTO ops.recipient (lat, lon, dwelling_type) VALUES (59.8586, 17.6389, 'house')$$,
+    '23514', NULL, 'a recipient outside the service area (Uppsala) is rejected');
+
+-- Test rows, also used below.
+INSERT INTO ops.recipient (lat, lon, dwelling_type) VALUES (59.3146, 18.0735, 'apartment');
+SELECT is(
+    (SELECT z.zone_code FROM ops.recipient AS r JOIN ref.zone AS z USING (zone_id)
+     ORDER BY r.recipient_id DESC LIMIT 1),
+    'STO-03', 'a recipient at Medborgarplatsen gets the zone Södermalm from its coordinates');
+INSERT INTO ops.parcel (tracking_code, retailer_id, retailer_order_ref, recipient_id, service_code,
+                        booked_at, planned_delivery_date, window_start, window_end, status)
+SELECT 'NL0000000001SE', min(retailer_id), 'T-1', max(recipient_id), 'evening_home',
+       '2025-11-27 10:00+01', '2025-11-28', '2025-11-28 17:00+01', '2025-11-28 19:00+01', 'booked'
+FROM ref.retailer, ops.recipient;
+
+SELECT throws_ok(
+    $$UPDATE ops.parcel SET window_end = window_start - interval '1 hour' WHERE tracking_code = 'NL0000000001SE'$$,
+    '23514', NULL, 'a delivery window that ends before it starts is rejected');
+
+SELECT throws_ok(
+    $$UPDATE ops.parcel SET tracking_code = 'XX123' WHERE tracking_code = 'NL0000000001SE'$$,
+    '23514', NULL, 'a tracking code in the wrong format is rejected');
+
+UPDATE ops.parcel SET updated_at = '2000-01-01', status = 'at_hub' WHERE tracking_code = 'NL0000000001SE';
+SELECT is((SELECT updated_at FROM ops.parcel WHERE tracking_code = 'NL0000000001SE'), now(),
+          'updating a parcel sets updated_at, even if the update tries to set an old value');
+
+SELECT throws_ok(
+    $$INSERT INTO ops.tour (tour_date, wave, hub_code, vehicle_type_code, vehicle_code, courier_id, planned_start)
+      VALUES ('2025-11-28', 'day', 'HUB-S', 'partner_van', NULL, 1, '2025-11-28 09:00+01')$$,
+    '23514', NULL, 'a tour with a courier but no vehicle is rejected');
+
+INSERT INTO ops.tour (tour_date, wave, hub_code, vehicle_type_code, planned_start)
+VALUES ('2025-11-28', 'evening', 'HUB-S', 'partner_van', '2025-11-28 17:00+01');
+INSERT INTO ops.stop (tour_id, stop_sequence, recipient_id, planned_arrival)
+SELECT max(tour_id), 1, (SELECT max(recipient_id) FROM ops.recipient), '2025-11-28 17:30+01' FROM ops.tour;
+
+SELECT throws_ok(
+    $$INSERT INTO ops.delivery_attempt (parcel_id, stop_id, attempt_number, attempted_at, outcome)
+      SELECT (SELECT parcel_id FROM ops.parcel WHERE tracking_code = 'NL0000000001SE'), max(stop_id), 1,
+             '2025-11-28 17:31+01', 'failed'
+      FROM ops.stop$$,
+    '23514', NULL, 'a failed attempt without a failure reason is rejected');
+
+-- The event log is partitioned by ingestion time, in months that start at midnight UTC.
+-- 02:00 Stockholm time on 1 December is 01:00 UTC, so it belongs to December.
+INSERT INTO ops.parcel_event (event_id, tracking_code, event_type, event_time, ingested_at, source)
+VALUES ('00000000-0000-0000-0000-000000000001', 'NL0000000001SE', 'delivered',
+        '2025-11-30 22:50+01', '2025-12-01 02:00+01', 'courier_app');
+SELECT is(
+    (SELECT tableoid::regclass::text FROM ops.parcel_event
+     WHERE event_id = '00000000-0000-0000-0000-000000000001'),
+    'ops.parcel_event_p20251201',
+    'a late event goes to the partition of the month it arrived, not the month it happened');
+
+SELECT lives_ok(
+    $$INSERT INTO ops.parcel_event (event_id, tracking_code, event_type, event_time, ingested_at, source)
+      VALUES ('00000000-0000-0000-0000-000000000001', 'NL0000000001SE', 'delivered',
+              '2025-11-30 22:50+01', '2025-12-01 02:05+01', 'courier_app')$$,
+    'the same event sent twice is stored; duplicates are removed downstream');
+
+SELECT is(
+    (SELECT count(*) FROM ops.parcel_event_p20251201
+     WHERE event_id = '00000000-0000-0000-0000-000000000001'),
+    2::bigint, 'both copies are kept in the log');
+
+SELECT * FROM finish(true);
+ROLLBACK;
