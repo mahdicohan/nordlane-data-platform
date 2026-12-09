@@ -39,6 +39,8 @@ def haversine_km(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
 
 def weighted_sample(cells: list[tuple], k: int, rng: random.Random) -> list[tuple]:
     """Sample without replacement, probability proportional to residents (Efraimidis-Spirakis)."""
+    if any(c[3] <= 0 for c in cells):
+        raise ValueError("every cell needs a positive population to be sampled")
     keyed = sorted(cells, key=lambda c: rng.random() ** (1.0 / c[3]), reverse=True)
     return keyed[:k]
 

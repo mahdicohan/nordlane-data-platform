@@ -20,12 +20,24 @@ def zone_area_rows(service_area: dict) -> list[tuple]:
     population = {("district", d["source_name"]): d["population"] for d in service_area["districts"]}
     population |= {("municipality", m["code"]): m["population"] for m in service_area["municipalities"]}
     rows = []
+    assigned: set[tuple[str, str]] = set()
     for order, zone in enumerate(service_area["zones"]["definitions"], start=1):
+        unknown = set(zone.get("districts", [])) - set(source_names)
+        if unknown:
+            raise ValueError(f"zone {zone['code']} uses unknown districts: {sorted(unknown)}")
+        unknown = set(zone.get("municipalities", [])) - municipality_codes
+        if unknown:
+            raise ValueError(f"zone {zone['code']} uses municipalities outside the service area: "
+                             f"{sorted(unknown)}")
         members = [("district", source_names[name]) for name in zone.get("districts", [])]
         members += [("municipality", code) for code in zone.get("municipalities", [])]
         if not members:
             raise ValueError(f"zone {zone['code']} has no districts or municipalities")
         for area_type, area_key in members:
+            # The database rejects this too, but only after the delete, with a key error.
+            if (area_type, area_key) in assigned:
+                raise ValueError(f"{area_type} {area_key} is assigned to more than one zone")
+            assigned.add((area_type, area_key))
             rows.append((area_type, area_key, zone["code"], zone["name"], order, zone["home_hub"],
                          population[(area_type, area_key)]))
 
@@ -34,9 +46,6 @@ def zone_area_rows(service_area: dict) -> list[tuple]:
     if missing:
         raise ValueError(f"districts not assigned to any zone: {sorted(missing)}")
     used_municipalities = {key for kind, key, *_ in rows if kind == "municipality"}
-    unknown = used_municipalities - municipality_codes
-    if unknown:
-        raise ValueError(f"zones use municipalities outside the service area: {sorted(unknown)}")
     # Stockholm (0180) is covered through its districts, every other municipality directly.
     missing = municipality_codes - used_municipalities - {"0180"}
     if missing:
