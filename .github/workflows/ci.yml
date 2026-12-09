@@ -97,6 +97,11 @@ jobs:
           UV_LOCKED: "1"
         run: task ref:business
 
+      - name: Place parcel lockers
+        env:
+          UV_LOCKED: "1"
+        run: task ref:lockers
+
       - name: Show database log on failure
         if: failure()
         run: docker compose --profile core logs postgres
