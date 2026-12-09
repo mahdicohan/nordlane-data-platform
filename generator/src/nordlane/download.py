@@ -34,9 +34,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources", type=Path, required=True)
     parser.add_argument("--target", type=Path, required=True)
+    parser.add_argument("--section", default="sources", help="list in the sources file to download")
     args = parser.parse_args()
 
-    sources = yaml.safe_load(args.sources.read_text(encoding="utf-8"))["sources"]
+    sources = yaml.safe_load(args.sources.read_text(encoding="utf-8"))[args.section]
     args.target.mkdir(parents=True, exist_ok=True)
 
     failed = False
