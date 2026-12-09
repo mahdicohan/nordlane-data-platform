@@ -63,6 +63,8 @@ Peak capacity: 120 × 200 + 45 × 80 + 60 × 200 = **39,600 parcels per day**, w
 | Pharmacy | 10 | 10% | 1% |
 | Groceries | 15 | 15% | 0% |
 
+The profile gives counts and parcel shares per tier and per segment, not per combination. The generator splits the retailers so both tables hold (for example one large pharmacy chain and one large grocery chain) and fits the volume to both sets of shares with iterative proportional fitting. Within a tier and segment, retailer sizes vary (lognormal spread), so no two retailers are exactly the same size. Retailer names are invented from ordinary Swedish words (for example "Lingonvik Kläder"); they are fictional and do not refer to real companies.
+
 Groceries have no return shipments. A refused grocery delivery is recorded as a failed delivery with a reason, not as a return. SLA target for all retailers: 95% on time.
 
 ## Volume
