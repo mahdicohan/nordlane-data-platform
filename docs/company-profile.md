@@ -72,7 +72,8 @@ Groceries have no return shipments. A refused grocery delivery is recorded as a 
 ## Volume
 
 - **18,000 parcels** on an average weekday (Monday to Friday). Mondays are higher (weekend orders), Fridays lower, Saturdays reduced, Sundays closed except four Sundays around Black Friday and Christmas.
-- Daily demand is normal volume × weekday factor × season factor. On campaign days a single campaign factor replaces both, so weekend backlog and campaign demand are not counted twice.
+- Daily demand is normal volume × weekday factor × season factor. On campaign days a single campaign factor replaces both, so weekend backlog and campaign demand are not counted twice. On the three extra Sundays in December, the Sunday factor (0.40) replaces the weekday factor and the season factor still applies.
+- About 11% of orders contain two parcels, so a home stop serves 1.12 parcels on average.
 - Black Friday (28 Nov 2025): about 36,000 parcels. Cyber Monday (1 Dec): about 37,800. Christmas peak until 19 Dec. Closed 24 to 26 Dec, 1 Jan and 6 Jan.
 
 ## Services and revenue
@@ -86,6 +87,8 @@ Prices are **contract list rates paid by the retailer**, not the shipping fee th
 | Parcel locker | 28% | 32 | In the locker by 12:00 next day |
 | Express | 3% | 139 | Within 2 hours |
 | Cold chain (groceries, pharmacy) | 12% | 95 | 2-hour window, 16 to 22 |
+
+Same-day orders are booked on the delivery day until 12:00, express orders until 19:00. All other parcels are booked one to three days before delivery.
 
 Average list rate is about 58 SEK. After discounts, realised **outbound revenue is about 52 SEK per parcel**.
 
