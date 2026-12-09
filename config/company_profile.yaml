@@ -69,6 +69,11 @@ service_area:
       # takes it so that zone demand matches the terminals' sorting capacity.
       - {code: STO-13, name: Lidingö,              home_hub: HUB-N, municipalities: ["0186"]}
   unique_recipients: 650000   # distinct pseudonymised recipients over the whole period, no names
+  # Share of recipients living in apartments, by residents per km2 of their H3 cell:
+  # linear between the two densities, constant outside them. Calibrated to about 80% of
+  # recipients overall: in Stockholm county only 25% of households live in houses (SCB 2025),
+  # and the service area is the denser core of the county.
+  apartment_share: {low_density: 1000, at_low_density: 0.45, high_density: 6000, at_high_density: 0.95}
 
 hubs:
   - {code: HUB-S,   name: Hub South,      type: terminal,  lat: 59.2930, lon: 18.0050, sort_capacity_per_hour: 6000}
@@ -169,11 +174,16 @@ services:
   # Realised revenue = list_price x (1 - retailer tier discount).
   # All list prices (outbound and returns) are valid from price_list_valid_from.
   price_list_valid_from: "2025-01-01"
+  # Services with an order_cutoff are booked on the delivery day, between the start of
+  # booking_hours and the cutoff. Other services are booked 1 to 3 days before, with
+  # these shares, at any time within booking_hours.
+  booking_hours: {from: "07:00", to: "23:00"}
+  booking_lead_days: {1: 0.6, 2: 0.3, 3: 0.1}
   outbound:
     evening_home: {name: Evening home delivery, share: 0.45, list_price: 55,  window_hours: 2, slots: ["17-19", "19-21"]}
     same_day:     {name: Same-day delivery,     share: 0.12, list_price: 75,  window_hours: 4, slots: ["18-22"], order_cutoff: "12:00"}
     locker:       {name: Parcel locker,         share: 0.28, list_price: 32,  promise: "next day 12:00"}
-    express:      {name: Express delivery,      share: 0.03, list_price: 139, window_hours: 2}
+    express:      {name: Express delivery,      share: 0.03, list_price: 139, window_hours: 2, order_cutoff: "19:00"}
     cold_chain:   {name: Cold-chain delivery,   share: 0.12, list_price: 95,  window_hours: 2, slots: ["16-18", "18-20", "20-22"], segments: [groceries, pharmacy], cold_chain: true}
 
 returns:
