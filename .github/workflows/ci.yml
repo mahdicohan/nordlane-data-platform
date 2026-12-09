@@ -29,6 +29,23 @@ jobs:
       - name: Run pre-commit hooks on all files
         run: pipx run "pre-commit==${PRE_COMMIT_VERSION}" run --all-files --show-diff-on-failure
 
+  generator-tests:
+    name: Generator unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install uv (pinned)
+        uses: astral-sh/setup-uv@v10.3.2
+        with:
+          version: "0.13.10"
+
+      - name: Run pytest
+        env:
+          UV_LOCKED: "1"
+        run: uv run --project generator pytest generator/tests
+
   database:
     name: Database image smoke test
     runs-on: ubuntu-24.04
