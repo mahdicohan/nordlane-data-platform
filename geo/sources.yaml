@@ -24,3 +24,11 @@ derived:
     url: https://archive-api.open-meteo.com/v1/archive
     output: geo/derived/weather_daily.csv
     location: {name: Stockholm, lat: 59.3293, lon: 18.0686}
+
+# Large files used only to calibrate travel times and read postal codes, by
+# `task routing:build`. Never downloaded in CI; the results live in geo/derived.
+routing:
+  - name: osm_sweden
+    url: https://download.geofabrik.de/europe/sweden-260101.osm.pbf
+    file: sweden-260101.osm.pbf
+    sha256: 34cebd0ee254fc521d8db01f75eb1a9cd5a193b0ad0c50ef474764de923bbefb

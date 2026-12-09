@@ -64,5 +64,25 @@ services:
       - ./geo:/geo:ro
     mem_limit: 1g
 
+  # One-off tools for calibrating travel times (task routing:build). Not used in CI.
+  osmium:
+    profiles: [routing]
+    build:
+      context: infra/osmium
+    image: nordlane-osmium:1.18.0-local
+    volumes:
+      - ./geo/raw:/data
+    mem_limit: 2g
+
+  osrm:
+    profiles: [routing]
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b
+    command: ["osrm-routed", "--algorithm", "mld", "/data/stockholm.osrm"]
+    ports:
+      - "127.0.0.1:${OSRM_HOST_PORT:-15000}:5000"
+    volumes:
+      - ./geo/raw:/data
+    mem_limit: 3g
+
 volumes:
   pgdata:
