@@ -92,6 +92,11 @@ jobs:
           UV_LOCKED: "1"
         run: task geo:build
 
+      - name: Load business reference data and retailers
+        env:
+          UV_LOCKED: "1"
+        run: task ref:business
+
       - name: Show database log on failure
         if: failure()
         run: docker compose --profile core logs postgres
