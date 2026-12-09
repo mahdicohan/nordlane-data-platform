@@ -47,11 +47,13 @@ service_area:
     - {name: Skarpnäck,            source_name: Skarpnäcks,            population: 46407}
   # Delivery zones: groups of Stockholm districts, or of whole neighbouring municipalities.
   # Each H3 cell belongs to the zone that contains the cell centre, so zones never overlap.
+  # home_hub: the terminal with the shortest drive time (geo/derived/travel_calibration.csv).
+  # Where both terminals are within 20%, sorting capacity decides (see Lidingö).
   zones:
     h3_resolution: 9             # about 0.1 km2 per cell, edge about 175 m
     definitions:
-      - {code: STO-01, name: Norra innerstaden,    home_hub: HUB-N, districts: [Norra innerstaden]}
-      - {code: STO-02, name: Kungsholmen,          home_hub: HUB-N, districts: [Kungsholmen]}
+      - {code: STO-01, name: Norra innerstaden,    home_hub: HUB-S, districts: [Norra innerstaden]}
+      - {code: STO-02, name: Kungsholmen,          home_hub: HUB-S, districts: [Kungsholmen]}
       - {code: STO-03, name: Södermalm,            home_hub: HUB-S, districts: [Södermalm]}
       - {code: STO-04, name: Västerort,            home_hub: HUB-N, districts: [Bromma, Hässelby-Vällingby, Järva]}
       - {code: STO-05, name: Söderort väst,        home_hub: HUB-S, districts: [Hägersten-Älvsjö, Skärholmen]}
@@ -61,7 +63,11 @@ service_area:
       - {code: STO-09, name: Sollentuna-Danderyd,  home_hub: HUB-N, municipalities: ["0163", "0162"]}
       - {code: STO-10, name: Järfälla,             home_hub: HUB-N, municipalities: ["0123"]}
       - {code: STO-11, name: Huddinge,             home_hub: HUB-S, municipalities: ["0126"]}
-      - {code: STO-12, name: Nacka-Lidingö,        home_hub: HUB-S, municipalities: ["0182", "0186"]}
+      - {code: STO-12, name: Nacka,                home_hub: HUB-S, municipalities: ["0182"]}
+      # Lidingö is an island reached by road only through Stockholm (Ropsten), so it is kept
+      # apart from Nacka. Both terminals are about equally far (24 and 22 min); Hub North
+      # takes it so that zone demand matches the terminals' sorting capacity.
+      - {code: STO-13, name: Lidingö,              home_hub: HUB-N, municipalities: ["0186"]}
   unique_recipients: 650000   # distinct pseudonymised recipients over the whole period, no names
 
 hubs:
