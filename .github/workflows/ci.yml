@@ -102,6 +102,9 @@ jobs:
           UV_LOCKED: "1"
         run: task ref:lockers
 
+      - name: Run database tests
+        run: task db:test
+
       - name: Show database log on failure
         if: failure()
         run: docker compose --profile core logs postgres
