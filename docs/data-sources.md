@@ -8,7 +8,7 @@ All personal data in this project is synthetic. The sources below are real open 
 | Municipality boundaries (kommuner), file of 2026-02-25 | SCB, [Digitala gränser](https://www.scb.se/hitta-statistik/regional-statistik-och-kartor/regionala-indelningar/digitala-granser/) | CC0 | Service area and zones in neighbouring municipalities |
 | Population per 1 km square, Stockholm county, 2024-12-31 | SCB, [Statistik på rutor](https://www.scb.se/vara-tjanster/oppna-data/oppna-geodata/statistik-pa-rutor/) (INSPIRE download) | CC0 | Where residents live inside each zone |
 | Residents per municipality and city district, 2024-12-31 | SCB (municipalities), Stockholms stad, Befolkningsöversikt 2024 (districts) | Published official statistics | Control totals for the population per zone (values in `config/company_profile.yaml`) |
-| OpenStreetMap, extract for Sweden of 2026-01-01 | [Geofabrik](https://download.geofabrik.de/europe/sweden.html) | ODbL 1.0 | Road network for travel times (`geo/derived/travel_calibration.csv`), addresses with postal codes (`geo/derived/postal_codes.csv`) |
+| OpenStreetMap, extract for Sweden of 2026-01-01 | [Geofabrik](https://download.geofabrik.de/europe/sweden.html) | ODbL 1.0 | Road network for travel times (`geo/derived/travel_calibration.csv`), addresses with postal codes (`geo/derived/postal_codes.csv`), candidate locker sites (`geo/derived/locker_sites.csv`) |
 | Daily weather, Stockholm, 2025-09-01 to 2026-01-31 | [Open-Meteo](https://open-meteo.com/) historical weather API | CC BY 4.0 | Delays, failed deliveries, darkness (`geo/derived/weather_daily.csv`) |
 
 ## Notes
@@ -25,6 +25,8 @@ All personal data in this project is synthetic. The sources below are real open 
 
 **Postal codes.** Each populated H3 cell gets the most common `addr:postcode` of the OpenStreetMap addresses inside it, or the code of the nearest address if it has none. 44 to 83% of residents per zone live in cells with their own addresses. Codes 100 00 to 109 99 are P.O. box and large-customer codes in Stockholm; they appear on company buildings and are skipped, because home deliveries never use them.
 
+**Locker sites.** Candidate sites are OpenStreetMap supermarkets, convenience stores, fuel stations and railway or metro stations inside the delivery zones, the kinds of places where parcel lockers usually stand. Only the type and coordinates are kept, no names or brands. A place mapped twice (a node and a building outline) is kept once.
+
 **Weather.** One point (Stockholm city centre) represents the whole service area. Open-Meteo requires attribution: "Weather data by Open-Meteo.com".
 
 **Updates.** The publishers replace files from time to time. A new file fails the checksum in `geo/sources.yaml`; check the change, then update the URL and checksum in the same pull request.
@@ -33,4 +35,5 @@ All personal data in this project is synthetic. The sources below are real open 
 
 | Data | Reason |
 |---|---|
+| Parcel lockers already mapped in OpenStreetMap (`amenity=parcel_locker`) | They belong to real carriers and carry their brands. Lockers are placed at shops and stations instead. |
 | GeoNames postal codes for Sweden | Coordinates are town centroids: the 3,453 codes in the service area sit on 74 points, so they cannot place a postal code. Postal codes come from OpenStreetMap addresses instead. |

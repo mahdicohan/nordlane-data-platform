@@ -36,6 +36,8 @@ Thirteen zones, built from Stockholm's city districts (stadsdelsnämndsområden)
 | Hub North | Terminal | Northern and western zones and Lidingö, 4,500 parcels/hour |
 | City Micro-hub | Micro-hub | Inner-city cargo bike routes |
 
+450 parcel lockers (about 60 compartments each) stand at real supermarkets, convenience stores, fuel stations and rail or metro stations taken from OpenStreetMap. The number per zone follows its residents. Lockers keep a minimum distance that depends on how dense the zone is: closer together in the inner city, further apart in the suburbs.
+
 Each vehicle can run a day tour (09 to 16) and an evening tour (17 to 22). Tour size is limited by courier time, not only by the load space.
 
 | Vehicle | Count | Parcels per tour (day / evening) | Notes |
