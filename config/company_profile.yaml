@@ -80,6 +80,7 @@ hubs:
 # capacity_parcels is the physical load limit.
 fleet:
   electric_van:
+    own_fleet: true
     count: 120
     home_hubs: [HUB-S, HUB-N]
     capacity_parcels: 140
@@ -89,6 +90,7 @@ fleet:
     kwh_per_km: 0.25
     zero_tailpipe: true
   cargo_bike:
+    own_fleet: true
     count: 45
     home_hubs: [MH-CITY]
     capacity_parcels: 45
@@ -98,6 +100,7 @@ fleet:
     kwh_per_km: 0.02
     zero_tailpipe: true
   partner_van:
+    own_fleet: false
     max_per_day: 60           # booked only when own capacity is not enough
     home_hubs: [HUB-S, HUB-N]
     capacity_parcels: 140
@@ -124,10 +127,13 @@ retailers:
     medium: {count: 40, volume_share: 0.35, discount: 0.07}
     small:  {count: 90, volume_share: 0.15, discount: 0.00}
   segments:
-    ecommerce: {count: 70, volume_share: 0.45, return_rate: 0.08}
-    fashion:   {count: 45, volume_share: 0.30, return_rate: 0.25}
-    pharmacy:  {count: 10, volume_share: 0.10, return_rate: 0.01}
-    groceries: {count: 15, volume_share: 0.15, return_rate: 0.00}   # refusals are failed deliveries, not returns
+    ecommerce: {name: E-commerce, count: 70, volume_share: 0.45, return_rate: 0.08}
+    fashion:   {name: Fashion,    count: 45, volume_share: 0.30, return_rate: 0.25}
+    pharmacy:  {name: Pharmacy,   count: 10, volume_share: 0.10, return_rate: 0.01}
+    groceries: {name: Groceries,  count: 15, volume_share: 0.15, return_rate: 0.00}   # refusals are failed deliveries, not returns
+  # Retailers in the same tier are not all the same size: each one's share of its
+  # tier and segment volume is drawn from a lognormal distribution with this sigma.
+  size_spread_sigma: 0.35
   sla_on_time_target: 0.95
 
 volume:
@@ -161,18 +167,23 @@ volume:
 services:
   # list_price = contract list rate paid by the retailer (not the consumer shipping fee).
   # Realised revenue = list_price x (1 - retailer tier discount).
-  evening_home: {share: 0.45, list_price: 55,  window_hours: 2, slots: ["17-19", "19-21"]}
-  same_day:     {share: 0.12, list_price: 75,  window_hours: 4, slots: ["18-22"], order_cutoff: "12:00"}
-  locker:       {share: 0.28, list_price: 32,  promise: "next day 12:00"}
-  express:      {share: 0.03, list_price: 139, window_hours: 2}
-  cold_chain:   {share: 0.12, list_price: 95,  window_hours: 2, slots: ["16-18", "18-20", "20-22"], segments: [groceries, pharmacy]}
+  # All list prices (outbound and returns) are valid from price_list_valid_from.
+  price_list_valid_from: "2025-01-01"
+  outbound:
+    evening_home: {name: Evening home delivery, share: 0.45, list_price: 55,  window_hours: 2, slots: ["17-19", "19-21"]}
+    same_day:     {name: Same-day delivery,     share: 0.12, list_price: 75,  window_hours: 4, slots: ["18-22"], order_cutoff: "12:00"}
+    locker:       {name: Parcel locker,         share: 0.28, list_price: 32,  promise: "next day 12:00"}
+    express:      {name: Express delivery,      share: 0.03, list_price: 139, window_hours: 2}
+    cold_chain:   {name: Cold-chain delivery,   share: 0.12, list_price: 95,  window_hours: 2, slots: ["16-18", "18-20", "20-22"], segments: [groceries, pharmacy], cold_chain: true}
 
 returns:
   # Reverse logistics is reported separately from outbound revenue.
   # Return rate = returned parcels / delivered outbound parcels, by outbound delivery month.
   days_to_return_lognormal: {median: 8, sigma: 0.6}
-  method_share: {home_pickup: 0.40, locker_dropoff: 0.60}
-  list_price: {home_pickup: 45, locker_dropoff: 25}
+  # Service codes in the database: return_home_pickup, return_locker_dropoff.
+  services:
+    home_pickup:    {name: Return pickup at home,   share: 0.40, list_price: 45}
+    locker_dropoff: {name: Return at parcel locker, share: 0.60, list_price: 25}
   january_spike: {from: "2026-01-02", to: "2026-01-20", multiplier: 1.6}
 
 delivery_attempts:
