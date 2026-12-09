@@ -7,6 +7,10 @@ vars:
   FLYWAY: docker compose --profile core --profile migrate run --rm flyway
   GDAL: docker compose --profile core --profile geo run --rm gdal
   PYTHON: uv run --project generator
+  OSMIUM: docker compose --profile routing run --rm osmium
+  OSRM: docker compose --profile routing run --rm --no-deps osrm
+  # Service area with a margin of about 5 km, so routes near the border are complete.
+  OSM_BBOX: 17.55,59.10,18.55,59.60
 
 tasks:
   default:
@@ -132,10 +136,57 @@ tasks:
       - '{{.COMPOSE}} exec -T postgres psql -v ON_ERROR_STOP=1 -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < geo/build_cell_population.sql'
 
   geo:build:
-    desc: Run all geo steps in order (download, import, reference data, zones, population)
+    desc: Run all geo steps in order (download, import, reference data, zones, population, postal codes)
     cmds:
       - task: geo:download
       - task: geo:import
       - task: ref:load
       - task: geo:zones
       - task: geo:population
+      - task: geo:postal-codes
+
+  routing:download:
+    desc: Download the OpenStreetMap extract for Sweden (large, not used in CI)
+    cmds:
+      - '{{.PYTHON}} nordlane-download --sources geo/sources.yaml --target geo/raw --section routing'
+
+  routing:prepare:
+    desc: Clip the OSM extract to Stockholm and prepare the OSRM car routing graph
+    cmds:
+      - '{{.OSMIUM}} extract --bbox {{.OSM_BBOX}} --strategy smart --overwrite --output /data/stockholm.osm.pbf /data/sweden-260101.osm.pbf'
+      - '{{.OSRM}} osrm-extract -p /opt/car.lua /data/stockholm.osm.pbf'
+      - '{{.OSRM}} osrm-partition /data/stockholm.osrm'
+      - '{{.OSRM}} osrm-customize /data/stockholm.osrm'
+
+  routing:calibrate:
+    desc: Start OSRM, measure travel times per zone and write geo/derived/travel_calibration.csv
+    deps: [env:check]
+    env: *pg_env
+    cmds:
+      - docker compose --profile routing up -d osrm
+      - defer: docker compose --profile routing stop osrm
+      - '{{.PYTHON}} nordlane-calibrate-travel --config config/company_profile.yaml --osrm http://127.0.0.1:{{.OSRM_HOST_PORT | default "15000"}} --output geo/derived/travel_calibration.csv'
+
+  routing:postal-codes:
+    desc: Read postal codes from OSM addresses and write geo/derived/postal_codes.csv
+    deps: [env:check]
+    cmds:
+      - '{{.OSMIUM}} tags-filter --overwrite --output /data/stockholm-postcodes.osm.pbf /data/stockholm.osm.pbf nwr/addr:postcode'
+      - '{{.OSMIUM}} export --overwrite --output-format geojsonseq --output /data/stockholm-postcodes.geojsonseq /data/stockholm-postcodes.osm.pbf'
+      - '{{.GDAL}} sh /geo/import_osm_postcodes.sh'
+      - '{{.COMPOSE}} exec -T postgres psql -q -v ON_ERROR_STOP=1 -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < geo/export_postal_codes.sql > geo/derived/postal_codes.csv'
+
+  routing:build:
+    desc: Run all routing steps (download, prepare, calibrate, postal codes); commit the files in geo/derived
+    cmds:
+      - task: routing:download
+      - task: routing:prepare
+      - task: routing:calibrate
+      - task: routing:postal-codes
+
+  geo:postal-codes:
+    desc: Load the committed postal codes per H3 cell into ref.zone_h3_cell
+    deps: [env:check]
+    env: *pg_env
+    cmds:
+      - '{{.PYTHON}} nordlane-load-postal-codes --csv geo/derived/postal_codes.csv'
