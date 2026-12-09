@@ -97,6 +97,16 @@ tasks:
     cmds:
       - '{{.PYTHON}} pytest generator/tests'
 
+  db:test:
+    desc: Run the pgTAP database tests in db/tests (needs migrations and reference data)
+    deps: [env:check]
+    sources: [db/tests/*.sql]
+    # Always run; without this, Task skips the tests when the files did not change.
+    method: none
+    cmds:
+      - for: sources
+        cmd: '{{.COMPOSE}} exec -T postgres psql -X -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < {{.ITEM}}'
+
   geo:download:
     desc: Download the open geo data into geo/raw and verify checksums
     cmds:
