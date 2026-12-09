@@ -199,8 +199,20 @@ delivery_attempts:
   redelivery_policy: "one free re-delivery, then redirect to nearest locker"
 
 lockers:
+  # Lockers stand at real supermarkets, convenience stores, fuel stations and rail or
+  # metro stations from OpenStreetMap (geo/derived/locker_sites.csv). The count per zone
+  # follows residents; within a zone, sites with more residents around them are preferred.
   count: 450
   avg_compartments: 60
+  compartments_sigma: 0.3       # lognormal spread of locker sizes around the average
+  # Minimum distance between lockers in a zone: spacing_factor x sqrt(area / lockers in
+  # the zone), at least min_spacing_m. The area is weighted by residents, so parks and
+  # forests do not count. Dense inner-city zones get lockers closer together than suburbs.
+  # Where a zone's candidate sites do not fit, its spacing is lowered in 10% steps; if
+  # they still do not fit at min_spacing_m, the remaining lockers go to other zones.
+  spacing_factor: 0.45
+  min_spacing_m: 150
+  network_start: "2021-03-01"   # first locker opened; all were open before the data window
 
 costs:
   hub_cost_per_parcel: 9
