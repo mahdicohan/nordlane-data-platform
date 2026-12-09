@@ -128,6 +128,13 @@ tasks:
     cmds:
       - '{{.PYTHON}} nordlane-load-reference --config config/company_profile.yaml'
 
+  ref:business:
+    desc: Load vehicle types, services, prices, retailer tiers and segments, and synthetic retailers
+    deps: [env:check]
+    env: *pg_env
+    cmds:
+      - '{{.PYTHON}} nordlane-load-business --config config/company_profile.yaml'
+
   geo:zones:
     desc: Build municipality boundaries, delivery zones and H3 cells
     deps: [env:check]
