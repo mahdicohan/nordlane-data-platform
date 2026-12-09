@@ -13,6 +13,8 @@ dependencies = [
 nordlane-download = "nordlane.download:main"
 nordlane-load-reference = "nordlane.load_reference:main"
 nordlane-load-population = "nordlane.load_population:main"
+nordlane-calibrate-travel = "nordlane.calibrate_travel:main"
+nordlane-load-postal-codes = "nordlane.load_postal_codes:main"
 nordlane-refresh-derived = "nordlane.refresh_derived:main"
 
 [build-system]
