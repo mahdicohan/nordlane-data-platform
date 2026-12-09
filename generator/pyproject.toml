@@ -17,6 +17,7 @@ nordlane-calibrate-travel = "nordlane.calibrate_travel:main"
 nordlane-load-postal-codes = "nordlane.load_postal_codes:main"
 nordlane-refresh-derived = "nordlane.refresh_derived:main"
 nordlane-load-business = "nordlane.load_business:main"
+nordlane-load-lockers = "nordlane.load_lockers:main"
 
 [dependency-groups]
 dev = [

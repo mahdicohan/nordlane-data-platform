@@ -135,6 +135,13 @@ tasks:
     cmds:
       - '{{.PYTHON}} nordlane-load-business --config config/company_profile.yaml'
 
+  ref:lockers:
+    desc: Place parcel lockers at the committed OpenStreetMap sites (needs zones and population)
+    deps: [env:check]
+    env: *pg_env
+    cmds:
+      - '{{.PYTHON}} nordlane-load-lockers --config config/company_profile.yaml --csv geo/derived/locker_sites.csv'
+
   geo:zones:
     desc: Build municipality boundaries, delivery zones and H3 cells
     deps: [env:check]
@@ -188,13 +195,23 @@ tasks:
       - '{{.GDAL}} sh /geo/import_osm_postcodes.sh'
       - '{{.COMPOSE}} exec -T postgres psql -q -v ON_ERROR_STOP=1 -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < geo/export_postal_codes.sql > geo/derived/postal_codes.csv'
 
+  routing:locker-sites:
+    desc: Read candidate locker sites (shops, fuel and railway stations) from OSM and write geo/derived/locker_sites.csv
+    deps: [env:check]
+    cmds:
+      - '{{.OSMIUM}} tags-filter --overwrite --output /data/stockholm-locker-sites.osm.pbf /data/stockholm.osm.pbf nwr/shop=supermarket,convenience nwr/amenity=fuel nwr/railway=station'
+      - '{{.OSMIUM}} export --overwrite --output-format geojsonseq --output /data/stockholm-locker-sites.geojsonseq /data/stockholm-locker-sites.osm.pbf'
+      - '{{.GDAL}} sh /geo/import_osm_locker_sites.sh'
+      - '{{.COMPOSE}} exec -T postgres psql -q -v ON_ERROR_STOP=1 -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < geo/export_locker_sites.sql > geo/derived/locker_sites.csv'
+
   routing:build:
-    desc: Run all routing steps (download, prepare, calibrate, postal codes); commit the files in geo/derived
+    desc: Run all routing steps (download, prepare, calibrate, postal codes, locker sites); commit the files in geo/derived
     cmds:
       - task: routing:download
       - task: routing:prepare
       - task: routing:calibrate
       - task: routing:postal-codes
+      - task: routing:locker-sites
 
   geo:postal-codes:
     desc: Load the committed postal codes per H3 cell into ref.zone_h3_cell
