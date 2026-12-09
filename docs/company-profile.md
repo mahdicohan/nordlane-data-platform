@@ -10,12 +10,12 @@ Nordlane Parcel is a fictional last-mile carrier. This page describes the busine
 
 ## Delivery zones
 
-Twelve zones, built from Stockholm's city districts (stadsdelsnämndsområden) and the neighbouring municipalities. Each zone is a set of H3 cells (resolution 9, about 0.1 km2), so zones never overlap. Why this design: [ADR-0005](adr/0005-delivery-zones-from-districts-on-h3.md).
+Thirteen zones, built from Stockholm's city districts (stadsdelsnämndsområden) and the neighbouring municipalities. Each zone is a set of H3 cells (resolution 9, about 0.1 km2), so zones never overlap. Why this design: [ADR-0005](adr/0005-delivery-zones-from-districts-on-h3.md). Lidingö is a zone of its own because it is an island reached by road only through Stockholm; grouped with Nacka, the typical road distance between two addresses in the zone was 2.3 times the straight line. Each zone's home hub is the terminal with the shortest measured drive time; where both are within 20%, as for Lidingö, the split follows the terminals' sorting capacity (zones of Hub South hold about 60% of residents, its share of sorting capacity is 57%).
 
 | Code | Zone | Built from | Home hub | Residents (2024-12-31) |
 |---|---|---|---|---:|
-| STO-01 | Norra innerstaden | Norra innerstaden | Hub North | 155,286 |
-| STO-02 | Kungsholmen | Kungsholmen | Hub North | 70,932 |
+| STO-01 | Norra innerstaden | Norra innerstaden | Hub South | 155,286 |
+| STO-02 | Kungsholmen | Kungsholmen | Hub South | 70,932 |
 | STO-03 | Södermalm | Södermalm | Hub South | 130,402 |
 | STO-04 | Västerort | Bromma, Hässelby-Vällingby, Järva | Hub North | 254,678 |
 | STO-05 | Söderort väst | Hägersten-Älvsjö, Skärholmen | Hub South | 166,906 |
@@ -25,14 +25,15 @@ Twelve zones, built from Stockholm's city districts (stadsdelsnämndsområden) a
 | STO-09 | Sollentuna-Danderyd | Sollentuna, Danderyd | Hub North | 110,055 |
 | STO-10 | Järfälla | Järfälla | Hub North | 88,526 |
 | STO-11 | Huddinge | Huddinge | Hub South | 114,173 |
-| STO-12 | Nacka-Lidingö | Nacka, Lidingö | Hub South | 160,229 |
+| STO-12 | Nacka | Nacka | Hub South | 111,893 |
+| STO-13 | Lidingö | Lidingö | Hub North | 48,336 |
 
 ## Network and fleet
 
 | Site | Type | Role |
 |---|---|---|
-| Hub South | Terminal | Southern and eastern zones, 6,000 parcels/hour sorting |
-| Hub North | Terminal | Northern and western zones, 4,500 parcels/hour |
+| Hub South | Terminal | Inner city, southern and eastern zones, 6,000 parcels/hour sorting |
+| Hub North | Terminal | Northern and western zones and Lidingö, 4,500 parcels/hour |
 | City Micro-hub | Micro-hub | Inner-city cargo bike routes |
 
 Each vehicle can run a day tour (09 to 16) and an evening tour (17 to 22). Tour size is limited by courier time, not only by the load space.
