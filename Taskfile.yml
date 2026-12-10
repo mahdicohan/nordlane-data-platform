@@ -166,6 +166,13 @@ tasks:
     cmds:
       - '{{.PYTHON}} nordlane-generate-demand --config config/company_profile.yaml'
 
+  gen:operations:
+    desc: Simulate tours, stops and delivery attempts day by day (replaces existing ones)
+    deps: [env:check]
+    env: *pg_env
+    cmds:
+      - '{{.PYTHON}} nordlane-generate-operations --config config/company_profile.yaml --travel geo/derived/travel_calibration.csv --weather geo/derived/weather_daily.csv'
+
   geo:zones:
     desc: Build municipality boundaries, delivery zones and H3 cells
     deps: [env:check]
