@@ -97,6 +97,11 @@ jobs:
           UV_LOCKED: "1"
         run: task ref:business
 
+      - name: Load vehicles and couriers
+        env:
+          UV_LOCKED: "1"
+        run: task ref:fleet
+
       - name: Place parcel lockers
         env:
           UV_LOCKED: "1"
