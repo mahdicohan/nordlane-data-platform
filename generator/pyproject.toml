@@ -21,6 +21,7 @@ nordlane-load-lockers = "nordlane.load_lockers:main"
 nordlane-load-fleet = "nordlane.load_fleet:main"
 nordlane-generate-demand = "nordlane.generate_demand:main"
 nordlane-generate-operations = "nordlane.generate_operations:main"
+nordlane-generate-events = "nordlane.generate_events:main"
 
 [dependency-groups]
 dev = [

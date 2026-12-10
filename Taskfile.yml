@@ -173,6 +173,13 @@ tasks:
     cmds:
       - '{{.PYTHON}} nordlane-generate-operations --config config/company_profile.yaml --travel geo/derived/travel_calibration.csv --weather geo/derived/weather_daily.csv'
 
+  gen:events:
+    desc: Generate locker collections, returns and the parcel event log (replaces existing ones)
+    deps: [env:check]
+    env: *pg_env
+    cmds:
+      - '{{.PYTHON}} nordlane-generate-events --config config/company_profile.yaml'
+
   geo:zones:
     desc: Build municipality boundaries, delivery zones and H3 cells
     deps: [env:check]

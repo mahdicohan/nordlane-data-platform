@@ -52,7 +52,8 @@ def main() -> None:
         cur.executemany("INSERT INTO gen.booking_rule VALUES (%s, %s, %s, %s, %s)", booking_rules(profile))
 
         # Recipients are referenced by parcels, stops and attempts; all of them start again.
-        cur.execute("TRUNCATE ops.recipient, ops.parcel RESTART IDENTITY CASCADE")
+        # The event log has no foreign key to parcels, so CASCADE does not reach it.
+        cur.execute("TRUNCATE ops.recipient, ops.parcel, ops.parcel_event RESTART IDENTITY CASCADE")
         for name in ("generate_recipients.sql", "generate_parcels.sql"):
             started = time.monotonic()
             cur.execute((SQL_DIR / name).read_text(encoding="utf-8"))
