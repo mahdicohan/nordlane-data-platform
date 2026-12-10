@@ -7,7 +7,7 @@ CREATE SCHEMA tap;
 CREATE EXTENSION pgtap SCHEMA tap;
 SET search_path = tap, public;
 
-SELECT plan(13);
+SELECT plan(16);
 
 -- Extensions stay in the schemas V1 put them in.
 SELECT has_extension('public', 'postgis', 'postgis is in public');
@@ -63,6 +63,16 @@ SELECT throws_ok(
       FROM ops.stop$$,
     '23514', NULL, 'a failed attempt without a failure reason is rejected');
 
+SELECT throws_ok(
+    $$UPDATE ops.parcel SET status = 'collected' WHERE tracking_code = 'NL9999999901SE'$$,
+    '23514', NULL, 'a collected parcel without a collection time is rejected');
+
+SELECT throws_ok(
+    $$UPDATE ops.parcel
+      SET status = 'collected', delivered_at = '2025-11-28 12:00+01', collected_at = '2025-11-28 11:00+01'
+      WHERE tracking_code = 'NL9999999901SE'$$,
+    '23514', NULL, 'a parcel collected before it was placed in the locker is rejected');
+
 -- The event log is partitioned by ingestion time, in months that start at midnight UTC.
 -- 02:00 Stockholm time on 1 December is 01:00 UTC, so it belongs to December.
 INSERT INTO ops.parcel_event (event_id, tracking_code, event_type, event_time, ingested_at, source)
@@ -84,6 +94,9 @@ SELECT is(
     (SELECT count(*) FROM ops.parcel_event_p20251201
      WHERE event_id = '00000000-0000-0000-0000-000000000001'),
     2::bigint, 'both copies are kept in the log');
+
+-- Parcels delivered on the first days of the window were booked in August.
+SELECT has_table('ops', 'parcel_event_p20250801', 'the event log has a partition for the month before the window');
 
 SELECT * FROM finish(true);
 ROLLBACK;
