@@ -3,7 +3,8 @@
 For each operating day: collect the parcels due (first attempts and re-deliveries), plan
 tours per zone and wave with the capacity planner, then build tours, stops, times and
 delivery attempts in SQL (generator/sql/simulate_day_*.sql). Days run in order because a
-failed attempt becomes the next day's work. Replaces all tours, stops and attempts.
+failed attempt becomes the next day's work. Replaces all tours, stops and attempts, and
+clears returns and events, which are built from them (task gen:events).
 Connection settings come from the standard PG* environment variables.
 """
 
@@ -114,11 +115,13 @@ def main() -> None:
         zone_code = {zid: code for code, zid, _ in zone_rows}
         zone_hub = {code: hub for code, _, hub in zone_rows}
 
-        # Start from the generated parcels: no tours, no attempts, original lockers.
-        cur.execute("TRUNCATE ops.tour, ops.stop, ops.delivery_attempt RESTART IDENTITY CASCADE")
+        # Start from the generated parcels: no tours, no attempts, original lockers. Returns
+        # and events describe the old simulation, so they go too.
+        cur.execute("TRUNCATE ops.tour, ops.stop, ops.delivery_attempt, ops.parcel_return, ops.parcel_event "
+                    "RESTART IDENTITY CASCADE")
         cur.execute("""
             UPDATE ops.parcel AS p
-            SET status = 'booked', delivered_at = NULL,
+            SET status = 'booked', delivered_at = NULL, collected_at = NULL,
                 locker_id = CASE WHEN p.service_code = 'locker' THEN (
                     SELECT l.locker_id FROM ref.locker AS l JOIN ops.recipient AS r ON r.recipient_id = p.recipient_id
                     ORDER BY l.geom <-> r.geom LIMIT 1) END
