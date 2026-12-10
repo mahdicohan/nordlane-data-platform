@@ -86,10 +86,11 @@ hubs:
 fleet:
   electric_van:
     own_fleet: true
-    count: 120
-    home_hubs: [HUB-S, HUB-N]
+    count: 160
+    home_hubs: {HUB-S: 96, HUB-N: 64}   # in line with the residents of each terminal's zones
     capacity_parcels: 140
     parcels_per_tour: {day: 120, evening: 80}
+    max_parcels_per_tour: {day: 140, evening: 100}   # peak days: longer routes and overtime
     fixed_cost_per_day: 450
     cost_per_km: 4.5
     kwh_per_km: 0.25
@@ -97,28 +98,37 @@ fleet:
   cargo_bike:
     own_fleet: true
     count: 45
-    home_hubs: [MH-CITY]
+    home_hubs: {MH-CITY: 45}
+    zones: [STO-01, STO-02, STO-03]     # inner city only
     capacity_parcels: 45
     parcels_per_tour: {day: 45, evening: 35}
+    max_parcels_per_tour: {day: 45, evening: 40}
+    speed_kmh: 15
     fixed_cost_per_day: 150
     cost_per_km: 0.5
     kwh_per_km: 0.02
     zero_tailpipe: true
   partner_van:
     own_fleet: false
-    max_per_day: 60           # booked only when own capacity is not enough
+    max_per_day: 80           # booked only when own capacity is not enough
     home_hubs: [HUB-S, HUB-N]
     capacity_parcels: 140
     parcels_per_tour: {day: 120, evening: 80}
+    max_parcels_per_tour: {day: 140, evening: 100}
     price_per_parcel: 42      # paid to the partner, includes driver and vehicle
     fuel: hvo_diesel_mix
     kg_co2_per_km: 0.18       # well-to-wheel
     zero_tailpipe: false
-  # Peak capacity: vans 120 x 200 + bikes 45 x 80 + partners 60 x 200 = 39,600 parcels
+  # About 70% of parcels need the evening wave, so evening capacity is what limits a day:
+  # normal 160 x 80 + 45 x 35 = 14,375; with overtime 160 x 100 + 45 x 40 + 80 partners x 100
+  # = 25,800 evening parcels, enough for Black Friday (about 25,100). Order of measures when demand exceeds the normal load:
+  # overtime on own tours first, then partner vans, then overloaded routes (late deliveries).
 
 couriers:
-  employed_headcount: 300     # full-time and part-time (evening wave)
+  employed_headcount: 320     # full-time and part-time (evening wave)
+  part_time_share: 0.75       # part-time couriers work the evening wave, full-time the day wave
   availability: 0.85          # share of contracted shifts actually worked (leave, absence)
+  # Couriers belong to a hub in proportion to its vehicles.
   cost_per_paid_hour: 300     # fully loaded: wage, employer fees, holiday pay
   shifts:
     day:     {paid_hours: 8, route_hours: 7}    # 1 hour loading and return to hub

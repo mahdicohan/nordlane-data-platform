@@ -40,15 +40,15 @@ Thirteen zones, built from Stockholm's city districts (stadsdelsnämndsområden)
 
 Each vehicle can run a day tour (09 to 16) and an evening tour (17 to 22). Tour size is limited by courier time, not only by the load space.
 
-| Vehicle | Count | Parcels per tour (day / evening) | Notes |
-|---|---|---|---|
-| Electric van | 120 | 120 / 80 | Own fleet, zero tailpipe emissions |
-| Cargo bike | 45 | 45 / 35 | Inner city only |
-| Partner van (diesel/HVO) | up to 60 per day | 120 / 80 | Booked when own capacity is not enough, 42 SEK per parcel |
+| Vehicle | Count | Parcels per tour, normal (day / evening) | Peak maximum | Notes |
+|---|---|---|---|---|
+| Electric van | 160 (96 Hub South, 64 Hub North) | 120 / 80 | 140 / 100 | Own fleet, zero tailpipe emissions |
+| Cargo bike | 45 | 45 / 35 | 45 / 40 | Inner city only (Norra innerstaden, Kungsholmen, Södermalm) |
+| Partner van (diesel/HVO) | up to 80 per day | 120 / 80 | 140 / 100 | Booked when own capacity is not enough, 42 SEK per parcel |
 
-Peak capacity: 120 × 200 + 45 × 80 + 60 × 200 = **39,600 parcels per day**, which covers the planned peak of about 38,000.
+About 70% of parcels must be delivered in the evening (evening home, same day, cold chain), so the evening wave sets the capacity. Normal evening capacity is 160 × 80 + 45 × 35 = 14,375 parcels, enough for a normal Monday (about 14,500 evening parcels, with a little overtime). When demand is higher, the order of measures is: overtime on own tours (up to the peak maximum), then partner vans, then overloaded routes, which deliver late. With overtime and all partner vans the evening capacity is about 25,800 parcels, enough for Black Friday (about 25,100).
 
-**Couriers:** 300 employed (full-time and part-time), about 85% of contracted shifts worked. One courier shift per tour: day shifts are paid 8 hours (7 on the route), evening shifts 6 hours (5 on the route), at a fully loaded 300 SEK per paid hour. A normal day needs about 200 shifts.
+**Couriers:** 320 employed, 75% part-time (evening wave) and 25% full-time (day wave), about 85% of contracted shifts worked. Couriers belong to a hub in proportion to its vehicles. One courier shift per tour: day shifts are paid 8 hours (7 on the route), evening shifts 6 hours (5 on the route), at a fully loaded 300 SEK per paid hour. About 159 van drivers and 44 bike couriers work a normal evening.
 
 ## Retailers
 
@@ -105,7 +105,7 @@ Average list rate is about 58 SEK. After discounts, realised **outbound revenue 
 | Hub handling | 9 SEK per parcel |
 | Overhead | 6 SEK per parcel |
 
-Rough normal-day check: about 200 courier shifts cost about 25 SEK per parcel, vehicles about 6 SEK, hub and overhead 15 SEK, so about **46 to 47 SEK per delivered parcel** against about 52 SEK revenue. Lockers and dense routes carry the margin; failed attempts and partner vans eat it.
+Rough normal-day check: about 50 day and 200 evening courier shifts cost about 27 SEK per parcel, vehicles about 6 SEK, hub and overhead 15 SEK, so about **48 SEK per delivered parcel** against about 52 SEK revenue. Lockers and dense routes carry the margin; failed attempts and partner vans eat it.
 
 ## Deliveries and failures
 
