@@ -94,6 +94,8 @@ Average list rate is about 58 SEK. After discounts, realised **outbound revenue 
 
 **Returns are reported separately** (reverse logistics): home pickup 45 SEK (40% of returns), locker drop-off 25 SEK (60%). A return is counted against the month of the original delivery and keeps its own dates: return requested, picked up or dropped off, and handed back to the retailer. Fashion returns peak in early January.
 
+A return is requested a median of 8 days after the recipient received the parcel (lognormal). Home pickups happen on the evening tour of the next operating day, locker drop-offs are collected by the day tour, and the parcel is handed back to the retailer the operating day after that. 40% of fashion parcels delivered 1 to 23 December are Christmas gifts: their return delay counts from 26 December, so they come back after the holidays. The return rate does not change, only the timing.
+
 ## Costs
 
 | Cost | Assumption |
@@ -111,8 +113,10 @@ Rough normal-day check: about 50 day and 200 evening courier shifts cost about 2
 
 - About 5% of first home attempts fail. Reasons: recipient not home, access problem, route delay, wrong address, refused, damaged. Snow increases failures.
 - One free re-delivery, then the parcel goes to the nearest locker. About 1.5% of locker deliveries find the locker full and go to the next locker.
+- Recipients collect locker parcels between 07:00 and 22:00, a median of about 26 hours after the day tour placed them. A parcel not collected within 7 days goes back to the retailer. Refused and damaged parcels, and parcels that failed three times, are handed back to the retailer on the next operating day.
 - Drive times come from OpenStreetMap routing. Real Stockholm weather adds delay (rain +8%, snow +30%, heavy snow +55%), and evening tours on days when the sun sets before 17:00 (from late October, from the real sunset times) are about 5% slower. A courier spends about 1.9 minutes at an apartment door and 1.3 minutes at a house (most evening parcels are left at the door). Routes follow the strip method: the area is served in east-west strips, alternating direction, first the stops whose window ends at 20:00, then those ending at 22:00. Evening windows are three hours long: with two-hour windows, a normal evening tour of about 73 stops could not be on time.
-- Status events from courier devices are stored as an immutable log with event time and ingestion time. Some arrive late, out of order or twice.
+- Every step of a parcel is a status event: booked (retailer system), received at hub and sorted (hub scanner), out for delivery, delivered, placed in locker or delivery failed (courier app), collected from locker (locker), and the return steps. Parcels booked before the delivery day arrive at the hub with the night trucks (03:00 to 06:00). Events are stored as an immutable log with event time and ingestion time ([ADR-0009](adr/0009-raw-event-log-deduplicated-downstream.md)): 1.5% arrive hours late, 0.5% arrive after the parcel's next event, and 0.3% are sent twice.
+- The data is as known at midnight at the start of 1 February 2026. Events, collections and returns after that are not in the data yet.
 
 ## Sustainability
 
@@ -123,7 +127,7 @@ Rough normal-day check: about 50 day and 200 evening courier shifts cost about 2
 1. **Black Friday overload in Västerort.** Demand doubles, but the zone gets only 20% more courier shifts than the Friday before, and the partner van booking misses it. First-attempt on-time in Västerort falls from 96% (21 November) to 43% (28 November); the whole network falls from 90% to 77%.
 2. **Lockers vs home delivery.** Locker parcels cost about 40% less to deliver and almost never fail.
 3. **Partner vans in peak week.** The zero-tailpipe share drops from about 100% to about 90% in Black Friday week.
-4. **January returns.** Fashion return pickups rise sharply in the first weeks of January.
+4. **January returns.** Fashion return requests jump to 13,400 in the week after Christmas (29 December to 4 January), against 8,900 in the week of 8 December and 6,900 in the week before Christmas. The return rate does not change (25% of December deliveries, as in October): Christmas gifts are returned after the holidays.
 5. **Heavy snow on 2 January.** 6.2 cm of snow (real weather data) slows every tour and raises failed attempts: on-time is 60%, against 91% one week later.
 
 ## Normal-day KPI ranges (build fails outside these)
