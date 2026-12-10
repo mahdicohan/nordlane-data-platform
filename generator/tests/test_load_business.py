@@ -27,7 +27,7 @@ def test_only_cold_chain_requires_cold_chain(profile):
 def test_services_without_window_have_null_window(profile):
     rows = {row[0]: row for row in service_rows(profile)}
     assert rows["locker"][2] is None
-    assert rows["evening_home"][2] == 2
+    assert rows["evening_home"][2] == 3
 
 
 def test_outbound_shares_add_up_to_one(profile):
