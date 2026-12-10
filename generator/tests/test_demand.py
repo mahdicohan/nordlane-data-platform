@@ -84,7 +84,7 @@ def test_two_parcel_share_gives_the_average_order_size():
 
 
 def test_slots_and_booking_rules(profile):
-    assert ("evening_home", 2, "19:00", "21:00") in service_slots(profile)
+    assert ("evening_home", 2, "19:00", "22:00") in service_slots(profile)
     rules = booking_rules(profile)
     assert ("same_day", 0, 1.0, "07:00", "12:00") in rules
     lead_shares = [share for svc, days, share, *_ in rules if svc == "evening_home"]
