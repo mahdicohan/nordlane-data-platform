@@ -20,6 +20,7 @@ nordlane-load-business = "nordlane.load_business:main"
 nordlane-load-lockers = "nordlane.load_lockers:main"
 nordlane-load-fleet = "nordlane.load_fleet:main"
 nordlane-generate-demand = "nordlane.generate_demand:main"
+nordlane-generate-operations = "nordlane.generate_operations:main"
 
 [dependency-groups]
 dev = [
