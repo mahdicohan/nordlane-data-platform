@@ -18,6 +18,7 @@ nordlane-load-postal-codes = "nordlane.load_postal_codes:main"
 nordlane-refresh-derived = "nordlane.refresh_derived:main"
 nordlane-load-business = "nordlane.load_business:main"
 nordlane-load-lockers = "nordlane.load_lockers:main"
+nordlane-load-fleet = "nordlane.load_fleet:main"
 nordlane-generate-demand = "nordlane.generate_demand:main"
 
 [dependency-groups]

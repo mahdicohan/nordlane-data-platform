@@ -145,6 +145,13 @@ tasks:
     cmds:
       - '{{.PYTHON}} nordlane-load-business --config config/company_profile.yaml'
 
+  ref:fleet:
+    desc: Load own vehicles and pseudonymised couriers from the company profile
+    deps: [env:check]
+    env: *pg_env
+    cmds:
+      - '{{.PYTHON}} nordlane-load-fleet --config config/company_profile.yaml'
+
   ref:lockers:
     desc: Place parcel lockers at the committed OpenStreetMap sites (needs zones and population)
     deps: [env:check]
