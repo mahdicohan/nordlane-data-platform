@@ -199,12 +199,21 @@ services:
 returns:
   # Reverse logistics is reported separately from outbound revenue.
   # Return rate = returned parcels / delivered outbound parcels, by outbound delivery month.
-  days_to_return_lognormal: {median: 8, sigma: 0.6}
+  days_to_return_lognormal: {median: 8, sigma: 0.6}   # from receiving the parcel to the request
   # Service codes in the database: return_home_pickup, return_locker_dropoff.
   services:
     home_pickup:    {name: Return pickup at home,   share: 0.40, list_price: 45}
     locker_dropoff: {name: Return at parcel locker, share: 0.60, list_price: 25}
-  january_spike: {from: "2026-01-02", to: "2026-01-20", multiplier: 1.6}
+  # Christmas gifts of the story segment (stories.january_returns): this share of its
+  # parcels delivered in the period are gifts, and their return delay counts from
+  # return_clock_starts instead of delivery. The return rate stays the same; the
+  # returns move to the weeks after Christmas.
+  christmas_gifts: {delivered_from: "2025-12-01", delivered_to: "2025-12-23", share: 0.40, return_clock_starts: "2025-12-26"}
+  # Collected on the next operating day after the request: home pickups on the evening
+  # tour, locker drop-offs when the day tour empties the locker. Handed back to the
+  # retailer on the next operating day after that.
+  collection_wave: {home_pickup: evening, locker_dropoff: day}
+  handover_hours: {from: "10:00", to: "14:00"}
 
 delivery_attempts:
   home_first_attempt_failure_rate: 0.05
@@ -234,6 +243,13 @@ lockers:
   spacing_factor: 0.45
   min_spacing_m: 150
   network_start: "2021-03-01"   # first locker opened; all were open before the data window
+  # Time from placed in the locker to collected. Collections that would fall at night
+  # move to the next day, between collection_hours; lockers are filled by day tours,
+  # so the measured median is about 26 hours. Parcels not collected within hold_days
+  # go back to the retailer (about 1% with these values).
+  collection_hours_lognormal: {median: 18, sigma: 1.0}
+  collection_hours: {from: "07:00", to: "22:00"}
+  hold_days: 7
 
 costs:
   hub_cost_per_parcel: 9
@@ -265,10 +281,27 @@ delivery_model:
   weather_delay_factor: {rain: 1.08, snow: 1.30, heavy_snow: 1.55}
   weather_failure_multiplier: {snow: 1.3, heavy_snow: 1.8}
   darkness_delay_factor: 1.05    # evening tours on days when the sun sets before the evening wave
-  event_noise:                   # status events from courier devices
-    late_arriving_rate: 0.015    # arrives hours after it happened
+
+events:
+  # Parcels booked before the delivery day arrive with the night trucks from retailer
+  # warehouses; parcels booked on the day arrive booked_to_hub_minutes after booking.
+  # Both are sorted before the first tour. Rush parcels (booked too close to their tour
+  # for that, mostly express) follow fixed minutes after booking.
+  hub_arrival: {from: "03:00", to: "06:00"}
+  booked_to_hub_minutes: {min: 30, max: 90}
+  sorting_minutes: {min: 20, max: 80}
+  rush_minutes_after_booking: {received_at_hub: 5, sorted: 10, out_for_delivery: 15}
+  ingest_lag_seconds: {min: 2, max: 60}   # event time to ingestion time, normal case
+  gps_jitter_m: 15                         # courier app and locker positions
+  # Shares of all events. A late event arrives hours after it happened (device offline),
+  # an out-of-order event arrives just after the next event of the same parcel, a
+  # duplicate is the same event_id sent again.
+  noise:
+    late_arriving_rate: 0.015
+    late_delay_hours_lognormal: {median: 2, sigma: 0.8}
     out_of_order_rate: 0.005
-    duplicate_rate: 0.003        # same event_id sent again
+    duplicate_rate: 0.003
+    duplicate_delay_seconds: {min: 5, max: 300}
 
 stories:
   black_friday_zone_overload:
@@ -283,7 +316,7 @@ stories:
   peak_partner_carriers:
     week_start: "2025-11-24"
     expected_zero_tailpipe_share: 0.90   # about 1.00 on normal days
-  january_returns: {segment: fashion}
+  january_returns: {segment: fashion}   # measured: 13,400 requests in the week of 29 Dec vs 8,900 in the week of 8 Dec
   heavy_snow: {date: "2026-01-02"}   # 6.2 cm of snow (Open-Meteo): on-time 0.60 vs 0.91 a week later
 
 kpi_sanity_ranges:
