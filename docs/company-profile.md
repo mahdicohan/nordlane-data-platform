@@ -82,11 +82,11 @@ Prices are **contract list rates paid by the retailer**, not the shipping fee th
 
 | Service | Share | List rate (SEK) | Promise |
 |---|---|---|---|
-| Evening home delivery | 45% | 55 | 2-hour window, 17 to 21 |
+| Evening home delivery | 45% | 55 | 3-hour window, 17 to 20 or 19 to 22 |
 | Same-day delivery | 12% | 75 | Order by 12:00, delivered 18 to 22 |
 | Parcel locker | 28% | 32 | In the locker by 12:00 next day |
 | Express | 3% | 139 | Within 2 hours |
-| Cold chain (groceries, pharmacy) | 12% | 95 | 2-hour window, 16 to 22 |
+| Cold chain (groceries, pharmacy) | 12% | 95 | 3-hour window, 17 to 20 or 19 to 22 |
 
 Same-day orders are booked on the delivery day until 12:00, express orders until 19:00. All other parcels are booked one to three days before delivery.
 
@@ -111,25 +111,26 @@ Rough normal-day check: about 50 day and 200 evening courier shifts cost about 2
 
 - About 5% of first home attempts fail. Reasons: recipient not home, access problem, route delay, wrong address, refused, damaged. Snow increases failures.
 - One free re-delivery, then the parcel goes to the nearest locker. About 1.5% of locker deliveries find the locker full and go to the next locker.
-- Drive times come from OpenStreetMap routing. Real Stockholm weather adds delay (rain +8%, snow +30%, heavy snow +55%), and dark evenings from November to January add about 5%.
+- Drive times come from OpenStreetMap routing. Real Stockholm weather adds delay (rain +8%, snow +30%, heavy snow +55%), and evening tours on days when the sun sets before 17:00 (from late October, from the real sunset times) are about 5% slower. A courier spends about 1.9 minutes at an apartment door and 1.3 minutes at a house (most evening parcels are left at the door). Routes follow the strip method: the area is served in east-west strips, alternating direction, first the stops whose window ends at 20:00, then those ending at 22:00. Evening windows are three hours long: with two-hour windows, a normal evening tour of about 73 stops could not be on time.
 - Status events from courier devices are stored as an immutable log with event time and ingestion time. Some arrive late, out of order or twice.
 
 ## Sustainability
 
 **Zero-tailpipe share** = parcels delivered by electric vans or cargo bikes divided by all delivered parcels. HVO is a renewable fuel but not zero-tailpipe, so partner vans do not count. CO2 per parcel uses well-to-wheel factors (Swedish grid electricity for the own fleet, a diesel/HVO mix for partners).
 
-## Planned stories in the data
+## Stories in the data
 
-1. **Black Friday overload in Västerort.** Demand in the zone rises by 110% but courier shifts by only 20%. Stops per route-hour jump and the on-time rate falls from about 94% to about 81%.
+1. **Black Friday overload in Västerort.** Demand doubles, but the zone gets only 20% more courier shifts than the Friday before, and the partner van booking misses it. First-attempt on-time in Västerort falls from 96% (21 November) to 43% (28 November); the whole network falls from 90% to 77%.
 2. **Lockers vs home delivery.** Locker parcels cost about 40% less to deliver and almost never fail.
 3. **Partner vans in peak week.** The zero-tailpipe share drops from about 100% to about 90% in Black Friday week.
 4. **January returns.** Fashion return pickups rise sharply in the first weeks of January.
+5. **Heavy snow on 2 January.** 6.2 cm of snow (real weather data) slows every tour and raises failed attempts: on-time is 60%, against 91% one week later.
 
 ## Normal-day KPI ranges (build fails outside these)
 
 | KPI | Range |
 |---|---|
-| On-time rate | 92% to 96% |
+| On-time rate | 88% to 95% |
 | First-attempt success | 92% to 97% |
 | Cost per delivered parcel | 42 to 52 SEK |
 | Realised revenue per parcel | 48 to 58 SEK |
