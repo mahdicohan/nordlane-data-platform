@@ -242,6 +242,9 @@ tasks:
   lake:up:
     desc: Start LocalStack (S3 and Lambda)
     deps: [env:check]
+    preconditions:
+      - sh: test -n "$LOCALSTACK_AUTH_TOKEN"
+        msg: "Set LOCALSTACK_AUTH_TOKEN in .env (free LocalStack account), or use LAKE_BACKEND=local."
     cmds:
       - '{{.LOCALSTACK}} up -d --wait localstack'
 
