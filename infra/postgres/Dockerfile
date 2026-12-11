@@ -1,6 +1,6 @@
 # PostgreSQL 18 + PostGIS 3.6 base image (ships PostgreSQL 18.6, upgraded to 18.7 below).
 # The tag 18-3.6 moves with every patch release, so the image is pinned by digest.
-FROM postgis/postgis:18-3.6@sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4
+FROM postgis/postgis:18-3.7@sha256:d15ce49573815bae77db4299ef43571efe5cb334eb9002a761492b6ce3f21269
 
 # Packages from the PGDG apt repository, pinned to exact versions.
 # The extension packages pull in a newer PostgreSQL 18 minor release as a dependency,
