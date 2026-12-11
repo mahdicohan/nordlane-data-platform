@@ -7,6 +7,7 @@ vars:
   FLYWAY: docker compose --profile core --profile migrate run --rm flyway
   GDAL: docker compose --profile core --profile geo run --rm gdal
   PYTHON: uv run --project generator
+  LOADER: uv run --project warehouse/loader
   OSMIUM: docker compose --profile routing run --rm osmium
   OSRM: docker compose --profile routing run --rm --no-deps osrm
   LOCALSTACK: docker compose --profile lake
@@ -287,6 +288,17 @@ tasks:
     internal: true
     cmds:
       - '{{.NODE}} sh -c "rm -rf /lake/raw /lake/_state"'
+
+  bq:load:
+    desc: Load new lake files into BigQuery nordlane_raw (needs gcloud auth application-default login)
+    deps: [env:check]
+    preconditions:
+      - sh: test -n "$GCP_PROJECT_ID"
+        msg: "Set GCP_PROJECT_ID (and BQ_LOCATION) in .env."
+    env:
+      LAKE_ENDPOINT_URL: 'http://127.0.0.1:{{.LOCALSTACK_HOST_PORT | default "4566"}}'
+    cmds:
+      - '{{.LOADER}} nordlane-load-bigquery --backend {{.LAKE_BACKEND}} --bucket {{.LAKE_BUCKET}}'
 
   build:
     desc: Create everything from zero on a clean machine (services, schema, reference data, generated data, all tests)
