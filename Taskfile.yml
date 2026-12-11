@@ -164,21 +164,58 @@ tasks:
     deps: [env:check]
     env: *pg_env
     cmds:
-      - '{{.PYTHON}} nordlane-generate-demand --config config/company_profile.yaml'
+      - '{{.PYTHON}} nordlane-generate-demand --config config/company_profile.yaml{{if .END_DATE}} --end-date {{.END_DATE}}{{end}}'
 
   gen:operations:
     desc: Simulate tours, stops and delivery attempts day by day (replaces existing ones)
     deps: [env:check]
     env: *pg_env
     cmds:
-      - '{{.PYTHON}} nordlane-generate-operations --config config/company_profile.yaml --travel geo/derived/travel_calibration.csv --weather geo/derived/weather_daily.csv'
+      - '{{.PYTHON}} nordlane-generate-operations --config config/company_profile.yaml --travel geo/derived/travel_calibration.csv --weather geo/derived/weather_daily.csv{{if .END_DATE}} --end-date {{.END_DATE}}{{end}}'
 
   gen:events:
     desc: Generate locker collections, returns and the parcel event log (replaces existing ones)
     deps: [env:check]
     env: *pg_env
     cmds:
-      - '{{.PYTHON}} nordlane-generate-events --config config/company_profile.yaml'
+      - '{{.PYTHON}} nordlane-generate-events --config config/company_profile.yaml{{if .END_DATE}} --end-date {{.END_DATE}}{{end}}'
+
+  gen:check:
+    desc: Check normal-day KPIs and the stories against the company profile; fails outside the ranges
+    deps: [env:check]
+    env: *pg_env
+    cmds:
+      - '{{.PYTHON}} nordlane-check-data --config config/company_profile.yaml{{if .END_DATE}} --end-date {{.END_DATE}}{{end}}'
+
+  gen:test:
+    desc: Run the pgTAP tests on generated data in db/tests/generated
+    deps: [env:check]
+    sources: [db/tests/generated/*.sql]
+    method: none
+    cmds:
+      - for: sources
+        cmd: '{{.COMPOSE}} exec -T postgres psql -X -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < {{.ITEM}}'
+
+  gen:build:
+    desc: "Generate all data and check it: demand, operations, events, KPI and story checks, tests (END_DATE=YYYY-MM-DD for a shorter window)"
+    cmds:
+      - task: gen:demand
+      - task: gen:operations
+      - task: gen:events
+      - task: gen:check
+      - task: gen:test
+
+  build:
+    desc: Create everything from zero on a clean machine (services, schema, reference data, generated data, all tests)
+    cmds:
+      - task: up
+      - task: db:migrate
+      - task: geo:build
+      - task: ref:business
+      - task: ref:fleet
+      - task: ref:lockers
+      - task: db:test
+      - task: gen:build
 
   geo:zones:
     desc: Build municipality boundaries, delivery zones and H3 cells
