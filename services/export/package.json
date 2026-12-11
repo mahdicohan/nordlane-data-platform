@@ -1,0 +1,28 @@
+{
+  "name": "nordlane-export",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Exports the operational database to the data lake as Parquet (AWS Lambda)",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "esbuild src/handler.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "export:local": "node src/local.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1187.0",
+    "hyparquet-writer": "0.18.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2",
+    "hyparquet": "1.32.0",
+    "typescript": "7.0.2"
+  }
+}
