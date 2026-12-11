@@ -49,7 +49,7 @@ jobs:
   database:
     name: Database image smoke test
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -109,6 +109,13 @@ jobs:
 
       - name: Run database tests
         run: task db:test
+
+      # Two weeks keep the job short; KPI checks use the normal days in them, story
+      # checks outside the window are skipped.
+      - name: Generate two weeks of data and check KPIs, stories and consistency
+        env:
+          UV_LOCKED: "1"
+        run: task gen:build END_DATE=2025-09-14
 
       - name: Show database log on failure
         if: failure()
