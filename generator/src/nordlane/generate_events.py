@@ -13,9 +13,9 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import psycopg
-import yaml
 
 from nordlane.events import event_parameters, month_ranges, return_rates
+from nordlane.profile import add_profile_arguments, load_profile
 
 SQL_DIR = Path(__file__).resolve().parents[2] / "sql"
 
@@ -100,10 +100,10 @@ SUMMARY = {
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, required=True)
+    add_profile_arguments(parser)
     args = parser.parse_args()
 
-    profile = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    profile = load_profile(args.config, args.end_date)
     params = event_parameters(profile)
     rates = return_rates(profile)
     started = time.monotonic()

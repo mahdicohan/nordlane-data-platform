@@ -11,19 +11,19 @@ import time
 from pathlib import Path
 
 import psycopg
-import yaml
 
 from nordlane.demand import booking_rules, daily_parcels, service_mix, service_slots, two_parcel_order_share
+from nordlane.profile import add_profile_arguments, load_profile
 
 SQL_DIR = Path(__file__).resolve().parents[2] / "sql"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, required=True)
+    add_profile_arguments(parser)
     args = parser.parse_args()
 
-    profile = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    profile = load_profile(args.config, args.end_date)
     area = profile["service_area"]
     apartments = area["apartment_share"]
     two_parcels = two_parcel_order_share(profile["volume"]["parcels_per_home_stop"])
