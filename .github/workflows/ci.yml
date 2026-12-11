@@ -46,6 +46,11 @@ jobs:
           UV_LOCKED: "1"
         run: uv run --project generator pytest generator/tests
 
+      - name: Run BigQuery loader tests
+        env:
+          UV_LOCKED: "1"
+        run: uv run --project warehouse/loader pytest warehouse/loader/tests
+
   export-tests:
     name: Export service tests
     runs-on: ubuntu-24.04
