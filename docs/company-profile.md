@@ -126,11 +126,15 @@ Rough normal-day check: about 50 day and 200 evening courier shifts cost about 2
 
 1. **Black Friday overload in Västerort.** Demand doubles, but the zone gets only 20% more courier shifts than the Friday before, and the partner van booking misses it. First-attempt on-time in Västerort falls from 96% (21 November) to 43% (28 November); the whole network falls from 90% to 77%.
 2. **Lockers vs home delivery.** Locker parcels cost about 40% less to deliver and almost never fail.
-3. **Partner vans in peak week.** The zero-tailpipe share drops from about 100% to about 90% in Black Friday week.
+3. **Partner vans in peak week.** The zero-tailpipe share drops from 100% on normal days to 87% in Black Friday week.
 4. **January returns.** Fashion return requests jump to 13,400 in the week after Christmas (29 December to 4 January), against 8,900 in the week of 8 December and 6,900 in the week before Christmas. The return rate does not change (25% of December deliveries, as in October): Christmas gifts are returned after the holidays.
 5. **Heavy snow on 2 January.** 6.2 cm of snow (real weather data) slows every tour and raises failed attempts: on-time is 60%, against 91% one week later.
 
+`task gen:check` measures each story and fails the build if it no longer shows (limits in `story_checks` of the profile).
+
 ## Normal-day KPI ranges (build fails outside these)
+
+Normal days are weekdays in September and October 2025: no campaigns, no peak season. `task gen:check` computes the KPIs on them and fails outside these ranges.
 
 | KPI | Range |
 |---|---|
