@@ -194,22 +194,30 @@ actual AS (
     FROM minutes AS m
 )
 -- A stop cannot be served before its parcels were booked: an express parcel booked
--- during the wave is brought out 20 minutes after booking at the earliest. The shift is
--- not carried over to later stops, an approximation that only affects express parcels.
-SELECT c.*, c.arrived_at + c.service_actual * interval '1 minute' AS departed_at
+-- during the wave is brought out 20 minutes after booking at the earliest, and the
+-- courier waits for it. The wait delays every later stop too. Without waits, a stop is
+-- reached at start + c (c = driving and service minutes before it); with waits it is
+-- start + c + the largest wait any stop so far needed, (release - start - c), or 0.
+SELECT waited.*, waited.arrived_at + waited.service_actual * interval '1 minute' AS departed_at
 FROM (
-    SELECT a.tour_id, a.stop_sequence, a.wave, a.zone_id, a.stop_key, a.recipient_id, a.locker_id,
-           a.lat, a.lon, a.road_km, a.speed_kmh, a.congestion, a.tour_factor, a.condition_factor,
-           a.hub_lat, a.hub_lon, a.service_actual,
-           greatest(a.planned_start + (sum(a.leg_plan) OVER w + sum(a.service_plan) OVER w - a.service_plan)
-                        * interval '1 minute',
-                    a.latest_booking + interval '20 minutes') AS planned_arrival,
-           greatest(a.planned_start + (sum(a.leg_actual) OVER w + sum(a.service_actual) OVER w - a.service_actual)
-                        * interval '1 minute',
-                    a.latest_booking + interval '20 minutes') AS arrived_at
-    FROM actual AS a
-    WINDOW w AS (PARTITION BY a.tour_id ORDER BY a.stop_sequence ROWS UNBOUNDED PRECEDING)
-) AS c;
+    SELECT c.tour_id, c.stop_sequence, c.wave, c.zone_id, c.stop_key, c.recipient_id, c.locker_id,
+           c.lat, c.lon, c.road_km, c.speed_kmh, c.congestion, c.tour_factor, c.condition_factor,
+           c.hub_lat, c.hub_lon, c.service_actual,
+           c.planned_start + (c.c_plan + greatest(0, max(c.release_minutes - c.c_plan) OVER w))
+                             * interval '1 minute' AS planned_arrival,
+           c.planned_start + (c.c_actual + greatest(0, max(c.release_minutes - c.c_actual) OVER w))
+                             * interval '1 minute' AS arrived_at
+    FROM (
+        SELECT a.*,
+               sum(a.leg_plan) OVER w + sum(a.service_plan) OVER w - a.service_plan AS c_plan,
+               sum(a.leg_actual) OVER w + sum(a.service_actual) OVER w - a.service_actual AS c_actual,
+               extract(epoch FROM a.latest_booking + interval '20 minutes' - a.planned_start) / 60
+                   AS release_minutes
+        FROM actual AS a
+        WINDOW w AS (PARTITION BY a.tour_id ORDER BY a.stop_sequence ROWS UNBOUNDED PRECEDING)
+    ) AS c
+    WINDOW w AS (PARTITION BY c.tour_id ORDER BY c.stop_sequence ROWS UNBOUNDED PRECEDING)
+) AS waited;
 
 INSERT INTO ops.stop (tour_id, stop_sequence, recipient_id, locker_id, planned_arrival, arrived_at, departed_at)
 SELECT tour_id, stop_sequence,

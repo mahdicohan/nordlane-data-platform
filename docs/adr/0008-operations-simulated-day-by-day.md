@@ -19,7 +19,7 @@ A day-by-day loop. For each operating day the capacity planner (`capacity.py`) d
 
 ## Consequences
 - The first version ordered stops by window and geohash. Tours swept their area once per window (six windows) and drove 2.4 minutes per stop; on-time was 48%. Strip routing and fewer window groups brought driving to 1.6 minutes per stop.
-- The simulation exposed that 2-hour evening windows cannot be met with about 73 stops per tour: the company profile moved to 3-hour windows. Normal-day results: on-time 90%, 13.7 stops per route-hour (vans), ETA error P50 11 and P90 39 minutes.
-- Express parcels booked during a wave are served 20 minutes after booking at the earliest; that delay is not carried to later stops (express is 3% of parcels).
+- The simulation exposed that 2-hour evening windows cannot be met with about 73 stops per tour: the company profile moved to 3-hour windows. Normal-day results: on-time 91%, 13.6 stops per route-hour (vans), ETA error P50 10.5 and P90 37.7 minutes.
+- Express parcels booked during a wave are served 20 minutes after booking at the earliest. The courier waits, and the wait delays all later stops of the tour (a running maximum over the stops). The first version did not carry the wait forward; a consistency test on the generated data found 1,275 stops that ended after their tour.
 - Early deliveries count as not on time.
 - **At 100x volume we would change:** solve routes with a vehicle routing solver per zone and wave in parallel workers, and run days of different regions in parallel; the day order only matters within one network.
