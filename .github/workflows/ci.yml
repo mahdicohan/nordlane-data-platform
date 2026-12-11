@@ -46,6 +46,34 @@ jobs:
           UV_LOCKED: "1"
         run: uv run --project generator pytest generator/tests
 
+  export-tests:
+    name: Export service tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install Task (pinned, checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          base="https://github.com/go-task/task/releases/download/v${TASK_VERSION}"
+          curl -fsSLO "${base}/task_linux_amd64.tar.gz"
+          curl -fsSLO "${base}/task_checksums.txt"
+          grep " task_linux_amd64.tar.gz$" task_checksums.txt | sha256sum --check
+          tar -xzf task_linux_amd64.tar.gz task
+          sudo install task /usr/local/bin/task
+          task --version
+
+      - name: Create .env for CI
+        run: cp .env.example .env
+
+      # The same pinned Node container as on a developer machine.
+      - name: Install, type-check, test and build
+        run: |
+          task export:install
+          task export:test
+          task export:build
+
   database:
     name: Database image smoke test
     runs-on: ubuntu-24.04
@@ -68,6 +96,7 @@ jobs:
         run: |
           cp .env.example .env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+          sed -i "s/^EXPORT_DB_PASSWORD=.*/EXPORT_DB_PASSWORD=$(openssl rand -hex 16)/" .env
 
       - name: Build and start PostgreSQL
         run: task up
@@ -116,6 +145,15 @@ jobs:
         env:
           UV_LOCKED: "1"
         run: task gen:build END_DATE=2025-09-14
+
+      # LocalStack needs an account token, so CI exports with the same code to a local folder.
+      - name: Export the generated data to a local lake
+        env:
+          UV_LOCKED: "1"
+        run: |
+          task db:logins
+          task export:install
+          task lake:export LAKE_BACKEND=local
 
       - name: Show database log on failure
         if: failure()
