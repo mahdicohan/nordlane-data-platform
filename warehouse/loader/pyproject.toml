@@ -1,0 +1,29 @@
+[project]
+name = "nordlane-loader"
+version = "0.1.0"
+description = "Loads the Parquet files of the Nordlane data lake into BigQuery"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "boto3>=1.44,<2",
+    "google-cloud-bigquery>=3.47.1,<4",
+]
+
+[project.scripts]
+nordlane-load-bigquery = "nordlane_loader.load_bigquery:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0,<10",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = "==0.13.10"
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
