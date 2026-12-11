@@ -1,6 +1,6 @@
 # Operational data model
 
-The operational database (PostgreSQL) has four schemas:
+The operational database (PostgreSQL) has five schemas:
 
 | Schema | Holds | Written by |
 |---|---|---|
@@ -8,6 +8,7 @@ The operational database (PostgreSQL) has four schemas:
 | `ops` | Operations: recipients, parcels, tours, stops, delivery attempts, returns, the parcel event log | The generator (later: the operational services) |
 | `gen` | Generator plans and parameters derived from the company profile | The generator only; no grants for services or exports |
 | `geo_import` | Raw open data before it is turned into reference data | Geo import tasks |
+| `export` | Views read by the lake export: what may leave the database ([ADR-0010](adr/0010-lake-export-with-lambda-and-parquet.md)) | Migrations |
 
 Migrations are in `db/migrations`; the rules the schema enforces are tested in `db/tests`, the rules the generated data must follow in `db/tests/generated`.
 
