@@ -315,12 +315,16 @@ stories:
     expected_cost_reduction: 0.40
   peak_partner_carriers:
     week_start: "2025-11-24"
-    expected_zero_tailpipe_share: 0.90   # about 1.00 on normal days
+    expected_zero_tailpipe_share: 0.87   # measured; 1.00 on normal days
   january_returns: {segment: fashion}   # measured: 13,400 requests in the week of 29 Dec vs 8,900 in the week of 8 Dec
   heavy_snow: {date: "2026-01-02"}   # 6.2 cm of snow (Open-Meteo): on-time 0.60 vs 0.91 a week later
 
+# Normal days: weekdays in this period, without campaigns, season factor at most 1.00.
+# The KPI checks use the part of it that lies in the generated window.
+kpi_normal_days: {from: "2025-09-01", to: "2025-10-31"}
+
 kpi_sanity_ranges:
-  # The build fails if a normal-day KPI lands outside these ranges.
+  # The build fails if a normal-day KPI lands outside these ranges (task gen:check).
   on_time_rate:                   {min: 0.88, max: 0.95}   # simulated normal days: about 0.90
   first_attempt_success_rate:     {min: 0.92, max: 0.97}
   cost_per_delivered_parcel_sek:  {min: 42,   max: 52}
@@ -330,3 +334,13 @@ kpi_sanity_ranges:
   eta_error_p50_minutes:          {min: 5,    max: 12}
   eta_error_p90_minutes:          {min: 20,   max: 40}
   zero_tailpipe_share:            {min: 0.97, max: 1.00}
+
+story_checks:
+  # The build fails if a story from the stories section does not show in the data.
+  # A check is skipped when its dates are outside the generated window.
+  black_friday_zone_on_time:    {max: 0.60}   # first-attempt on-time in the story zone on the story date
+  black_friday_network_on_time: {max: 0.85}   # the whole network on the same day
+  peak_week_zero_tailpipe:      {max: 0.95}   # delivered parcels, the 7 days from week_start
+  heavy_snow_on_time:           {max: 0.75}   # whole network on the snow date
+  january_returns_peak_ratio:   {min: 1.30}   # story segment return requests, 7 days after the gift return
+                                              # clock starts / 7 days up to the last gift delivery day
