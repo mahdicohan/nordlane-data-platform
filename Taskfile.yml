@@ -9,6 +9,14 @@ vars:
   PYTHON: uv run --project generator
   OSMIUM: docker compose --profile routing run --rm osmium
   OSRM: docker compose --profile routing run --rm --no-deps osrm
+  LOCALSTACK: docker compose --profile lake
+  NODE: docker compose --profile tools run --rm --no-deps node
+  LAKE_BUCKET: nordlane-lake
+  # localstack: S3 and Lambda in LocalStack (needs LOCALSTACK_AUTH_TOKEN). local: the
+  # same export code writes to data/lake, for machines without a LocalStack account.
+  LAKE_BACKEND: '{{.LAKE_BACKEND | default "localstack"}}'
+  # Node.js 26 is the newest Lambda runtime, but LocalStack 2026.11.0 offers up to nodejs24.x.
+  LAMBDA_RUNTIME: nodejs24.x
   # Service area with a margin of about 5 km, so routes near the border are complete.
   OSM_BBOX: 17.55,59.10,18.55,59.60
 
@@ -205,6 +213,78 @@ tasks:
       - task: gen:check
       - task: gen:test
 
+  db:logins:
+    desc: Create or update the service logins with the passwords from .env
+    deps: [env:check]
+    preconditions:
+      - sh: test -n "{{.EXPORT_DB_PASSWORD}}"
+        msg: "Set EXPORT_DB_PASSWORD in .env."
+    cmds:
+      # Passwords go in as environment variables, never on the command line: Task prints commands.
+      - '{{.COMPOSE}} exec -T -e EXPORT_DB_PASSWORD postgres psql -X -q -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < db/logins.sql'
+
+  export:install:
+    desc: Install the export service's Node packages from package-lock.json
+    cmds:
+      - '{{.NODE}} npm ci'
+
+  export:test:
+    desc: Type-check and unit-test the export service
+    cmds:
+      - '{{.NODE}} npm run typecheck'
+      - '{{.NODE}} npm test'
+
+  export:build:
+    desc: Bundle the export service into services/export/dist/index.mjs
+    cmds:
+      - '{{.NODE}} npm run build'
+
+  lake:up:
+    desc: Start LocalStack (S3 and Lambda)
+    deps: [env:check]
+    cmds:
+      - '{{.LOCALSTACK}} up -d --wait localstack'
+
+  lake:deploy:
+    desc: Build the export function and deploy it with its bucket to LocalStack
+    deps: [env:check]
+    cmds:
+      - task: export:build
+      - '{{.LOCALSTACK}} exec -T -e LAKE_BUCKET={{.LAKE_BUCKET}} -e LAMBDA_RUNTIME={{.LAMBDA_RUNTIME}} -e POSTGRES_DB={{.POSTGRES_DB}} -e EXPORT_DB_PASSWORD localstack sh /opt/nordlane/scripts/deploy.sh'
+
+  lake:export:
+    desc: Export changed rows to the lake (LAKE_BACKEND=localstack or local)
+    deps: [env:check]
+    cmds:
+      - task: 'lake:export-{{.LAKE_BACKEND}}'
+
+  lake:export-localstack:
+    internal: true
+    cmds:
+      - '{{.LOCALSTACK}} exec -T -e LAKE_BUCKET={{.LAKE_BUCKET}} localstack sh /opt/nordlane/scripts/export.sh'
+
+  lake:export-local:
+    internal: true
+    cmds:
+      - docker compose --profile core --profile tools run --rm node npm run export:local
+
+  lake:reset:
+    desc: Delete the exported files and positions (after the data was generated again)
+    deps: [env:check]
+    prompt: This deletes everything in the lake. Continue?
+    cmds:
+      - task: 'lake:reset-{{.LAKE_BACKEND}}'
+
+  lake:reset-localstack:
+    internal: true
+    cmds:
+      - '{{.LOCALSTACK}} exec -T localstack sh /opt/nordlane/scripts/aws.sh s3 rm s3://{{.LAKE_BUCKET}} --recursive'
+
+  lake:reset-local:
+    internal: true
+    cmds:
+      - '{{.NODE}} sh -c "rm -rf /lake/raw /lake/_state"'
+
   build:
     desc: Create everything from zero on a clean machine (services, schema, reference data, generated data, all tests)
     cmds:
@@ -216,6 +296,7 @@ tasks:
       - task: ref:lockers
       - task: db:test
       - task: gen:build
+      - task: db:logins
 
   geo:zones:
     desc: Build municipality boundaries, delivery zones and H3 cells
