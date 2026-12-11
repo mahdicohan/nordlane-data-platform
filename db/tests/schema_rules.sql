@@ -7,7 +7,7 @@ CREATE SCHEMA tap;
 CREATE EXTENSION pgtap SCHEMA tap;
 SET search_path = tap, public;
 
-SELECT plan(16);
+SELECT plan(19);
 
 -- Extensions stay in the schemas V1 put them in.
 SELECT has_extension('public', 'postgis', 'postgis is in public');
@@ -97,6 +97,15 @@ SELECT is(
 
 -- Parcels delivered on the first days of the window were booked in August.
 SELECT has_table('ops', 'parcel_event_p20250801', 'the event log has a partition for the month before the window');
+
+-- The lake export reads the export views and nothing else.
+SELECT ok(has_table_privilege('nordlane_exporter', 'export.parcel', 'SELECT'),
+          'the exporter group can read the export views');
+SELECT ok(NOT has_table_privilege('nordlane_exporter', 'ops.recipient', 'SELECT'),
+          'the exporter group cannot read the operational tables');
+SELECT columns_are('export', 'recipient',
+                   ARRAY['recipient_id', 'h3_cell', 'postal_code', 'zone_id', 'dwelling_type'],
+                   'recipients leave the database without coordinates');
 
 SELECT * FROM finish(true);
 ROLLBACK;
