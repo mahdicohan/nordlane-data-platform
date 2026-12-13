@@ -119,7 +119,7 @@ erDiagram
 | `ops.parcel_return` | Returned parcel | At most one per parcel. |
 | `ops.parcel_event` | Event as received | Append-only, duplicates and late events included, monthly partitions by `ingested_at` ([ADR-0009](adr/0009-raw-event-log-deduplicated-downstream.md)). |
 
-Recipients and couriers are pseudonymised: numeric IDs, no names, phone numbers or personal ID numbers. A recipient's exact location is needed for routing; analytics receive only the H3 cell and postal code.
+Recipients and couriers are pseudonymised: numeric IDs, no names, phone numbers or personal ID numbers. A recipient's exact location is needed for routing; analytics receive only the H3 cell and postal code ([privacy and access](privacy-and-access.md)).
 
 ## Parcel status
 
