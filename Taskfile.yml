@@ -296,9 +296,30 @@ tasks:
       - sh: test -n "$GCP_PROJECT_ID"
         msg: "Set GCP_PROJECT_ID (and BQ_LOCATION) in .env."
     env:
-      LAKE_ENDPOINT_URL: 'http://127.0.0.1:{{.LOCALSTACK_HOST_PORT | default "4566"}}'
+      LAKE_ENDPOINT_URL: 'http://127.0.0.1:{{.LOCALSTACK_HOST_PORT | default "14566"}}'
     cmds:
       - '{{.LOADER}} nordlane-load-bigquery --backend {{.LAKE_BACKEND}} --bucket {{.LAKE_BUCKET}}'
+
+  dbt:build:
+    desc: "Run and test the dbt models (DuckDB from the lake; TARGET=bigquery for BigQuery)"
+    dir: warehouse/dbt
+    vars: &dbt_vars
+      DBT_TARGET: '{{if .TARGET}}{{.TARGET}}{{else if eq .LAKE_BACKEND "localstack"}}duckdb_localstack{{else}}duckdb{{end}}'
+    env: &dbt_env
+      DBT_PROFILES_DIR: .
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+      LAKE_URI: '{{if eq .LAKE_BACKEND "localstack"}}s3://{{.LAKE_BUCKET}}{{else}}../../data/lake{{end}}'
+      LAKE_S3_ENDPOINT: '127.0.0.1:{{.LOCALSTACK_HOST_PORT | default "14566"}}'
+    cmds:
+      - uv run dbt build --target {{.DBT_TARGET}}
+
+  dbt:docs:
+    desc: Generate the dbt documentation site (warehouse/dbt/target)
+    dir: warehouse/dbt
+    vars: *dbt_vars
+    env: *dbt_env
+    cmds:
+      - uv run dbt docs generate --target {{.DBT_TARGET}}
 
   build:
     desc: Create everything from zero on a clean machine (services, schema, reference data, generated data, all tests)
