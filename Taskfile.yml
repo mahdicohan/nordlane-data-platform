@@ -311,7 +311,15 @@ tasks:
       LAKE_URI: '{{if eq .LAKE_BACKEND "localstack"}}s3://{{.LAKE_BUCKET}}{{else}}../../data/lake{{end}}'
       LAKE_S3_ENDPOINT: '127.0.0.1:{{.LOCALSTACK_HOST_PORT | default "14566"}}'
     cmds:
-      - uv run dbt build --target {{.DBT_TARGET}}
+      # INGESTED_BEFORE rebuilds the events fact from scratch, only up to that time, so
+      # the next build can continue incrementally (used by CI to test the incremental model).
+      - >-
+        uv run dbt build --target {{.DBT_TARGET}}{{if .INGESTED_BEFORE}} --full-refresh --vars '{"ingested_before": "{{.INGESTED_BEFORE}}"}'{{end}}
+
+  dbt:seeds:
+    desc: Write the dbt seeds (costs, KPI ranges) from the company profile
+    cmds:
+      - '{{.PYTHON}} nordlane-write-dbt-seeds --config config/company_profile.yaml --out warehouse/dbt/seeds'
 
   dbt:docs:
     desc: Generate the dbt documentation site (warehouse/dbt/target)
