@@ -20,7 +20,7 @@ Star schema in `nordlane_marts`: dimensions `dim_date`, `dim_zone`, `dim_retaile
 Cost assumptions (courier hourly cost, shift hours, vehicle day rates and cost per km, partner price, handling cost) and KPI ranges come from the company profile through dbt seeds, written by `task dbt:seeds`. A test fails when the committed seeds and the profile differ. A vehicle's day rate is shared by its tours of that day, so the total equals one day rate per vehicle and day, as in the generator checks.
 
 ## Consequences
-- Cost per delivered parcel combines `fct_tour` (cost) and `fct_delivery_attempt` (deliveries) on the same days; the metric catalogue will define it exactly.
+- KPIs are computed from `kpi_daily`, which stores additive numerators and denominators per day and zone; definitions are in the [metric catalogue](../metric-catalogue.md).
 - `fct_parcel` changes as parcels move on (no history inside the row). History of slowly changing attributes (retailer tier, courier hub) is a Phase 2 topic (SCD2 snapshots).
 - The courier dimension holds codes and contract facts only, no personal data (see privacy-and-access.md).
 - **At 100x volume we would change:** build `fct_parcel` incrementally from recent attempts and events instead of in full, and pre-aggregate daily KPI tables for dashboards instead of scanning the facts.
