@@ -19,7 +19,8 @@ A Lambda function, `nordlane-export`, reads the views of the `export` schema wit
 
 ## Consequences
 - Exporting the same rows again overwrites the same file, so a run that stopped between file and state does not create duplicates.
-- Rows changed in the last minute wait for the next run: a transaction that started before a newer one but commits after it would otherwise be skipped.
+- Rows changed in the last minute wait for the next run: a transaction that started before a newer one but commits after it would otherwise be skipped. `EXPORT_SETTLE_SECONDS` changes the wait; CI sets 0 because it exports right after generating, with no other writers.
+- A table without rows gets one empty Parquet file with its columns, so readers of the lake see an empty table instead of a missing one.
 - Recipients leave without coordinates (H3 cell, postal code); event positions leave as an H3 cell.
 - Timestamps are read as text, so the saved position keeps microseconds; Parquet stores milliseconds. Dates stay strings and are cast in warehouse staging.
 - The generator rewrites history (new runs reuse old event times), so after `task gen:build` the lake is cleared with `task lake:reset` and exported again.
