@@ -5,12 +5,40 @@ profile: nordlane
 
 model-paths: ["models"]
 macro-paths: ["macros"]
+seed-paths: ["seeds"]
 test-paths: ["tests"]
 target-path: target
 clean-targets: ["target"]
+
+vars:
+  # Calendar span of dim_date; wider than the data so new days find their date.
+  calendar_start: "2025-08-01"
+  calendar_end: "2027-12-31"
+  # Late events are reprocessed this many days back by incremental models.
+  lookback_days: 3
 
 models:
   nordlane:
     staging:
       +schema: staging
       +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+# Seeds are written from config/company_profile.yaml (task dbt:seeds). The column types
+# are names both engines know (DuckDB accepts string and numeric as aliases).
+seeds:
+  nordlane:
+    +schema: reference
+    cost_parameter:
+      +column_types: {parameter: string, value: numeric}
+    vehicle_cost:
+      +column_types: {vehicle_type_code: string, fixed_cost_per_day_sek: numeric, cost_per_km_sek: numeric}
+    kpi_sanity_range:
+      +column_types: {kpi: string, min_value: numeric, max_value: numeric}
+    kpi_normal_period:
+      +column_types: {from_date: date, to_date: date}
