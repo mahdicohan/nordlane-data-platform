@@ -115,7 +115,7 @@ def main() -> None:
     parser.add_argument("--backend", choices=["localstack", "local"], required=True)
     parser.add_argument("--bucket", default="nordlane-lake")
     parser.add_argument("--endpoint", default=os.environ.get("LAKE_ENDPOINT_URL"),
-                        help="S3 endpoint, for example http://127.0.0.1:4566 for LocalStack")
+                        help="S3 endpoint, for example http://127.0.0.1:14566 for LocalStack")
     parser.add_argument("--lake-dir", type=Path, default=Path("data/lake"))
     parser.add_argument("--project", default=os.environ.get("GCP_PROJECT_ID"))
     parser.add_argument("--location", default=os.environ.get("BQ_LOCATION", "EU"))
