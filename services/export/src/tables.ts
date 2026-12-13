@@ -7,8 +7,8 @@ export interface TableSpec {
   mode: "incremental" | "full";
   // Columns that order the rows; the last exported values are the saved position.
   keys: string[];
-  // Rows changed in the last minute are left for the next run, so a transaction that
-  // started earlier but commits later is not skipped.
+  // Rows changed in the last minute (EXPORT_SETTLE_SECONDS) are left for the next run,
+  // so a transaction that started earlier but commits later is not skipped.
   settleColumn?: string;
 }
 

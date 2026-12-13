@@ -18,13 +18,16 @@ class MemoryStore implements ObjectStore {
 
 // Serves rows of an ordered table the way PostgreSQL would for the export query:
 // rows after the given position, at most LIMIT rows.
-function fakeDb(rows: { updated_at: string; parcel_id: string }[]): Db & { calls: unknown[][] } {
+function fakeDb(rows: { updated_at: string; parcel_id: string }[]): Db & { calls: unknown[][]; sql: string[] } {
   const calls: unknown[][] = [];
+  const sql: string[] = [];
   return {
     calls,
-    async query(sql: string, params: unknown[] = []) {
+    sql,
+    async query(text: string, params: unknown[] = []) {
       calls.push(params);
-      const limit = Number(/LIMIT (\d+)/.exec(sql)?.[1] ?? rows.length);
+      sql.push(text);
+      const limit = Number(/LIMIT (\d+)/.exec(text)?.[1] ?? rows.length);
       const after = params.length === 2
         ? rows.filter((r) => r.updated_at > String(params[0]) || (r.updated_at === params[0] && Number(r.parcel_id) > Number(params[1])))
         : rows;
@@ -67,6 +70,25 @@ test("a run stops when its time budget is used up and reports it", async () => {
   const result = await runExport(fakeDb(rows), new MemoryStore(), [parcel], 1, () => left--, 1);
   assert.equal(result.done, false);
   assert.equal(result.batches.length, 3);
+});
+
+test("rows changed within the settle time wait for the next run", async () => {
+  const db = fakeDb(rows);
+  await exportBatch(db, new MemoryStore(), parcel, 2, 0);
+  await exportBatch(db, new MemoryStore(), parcel, 2);
+  assert.match(String(db.sql[0]), /now\(\) - interval '0 seconds'/);
+  assert.match(String(db.sql[1]), /now\(\) - interval '60 seconds'/);
+  await assert.rejects(exportBatch(db, new MemoryStore(), parcel, 2, -1), /whole number of seconds/);
+});
+
+test("a table without rows gets an empty file once", async () => {
+  const store = new MemoryStore();
+  const first = await exportBatch(fakeDb([]), store, parcel, 2);
+  assert.deepEqual([first.file, first.rows, first.done], ["raw/parcel/parcel-empty.parquet", 0, true]);
+  assert.ok(store.objects.has("raw/parcel/parcel-empty.parquet"));
+  await store.put("_state/parcel.json", JSON.stringify({ position: ["2025-11-28 10:00:00+00", "1"] }));
+  const later = await exportBatch(fakeDb([]), store, parcel, 2);
+  assert.equal(later.file, null);
 });
 
 test("full tables are written as one file", async () => {

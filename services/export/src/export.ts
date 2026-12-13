@@ -29,7 +29,11 @@ export async function exportBatch(
   store: ObjectStore,
   spec: TableSpec,
   batchSize: number,
+  settleSeconds = 60,
 ): Promise<BatchResult> {
+  if (!Number.isInteger(settleSeconds) || settleSeconds < 0) {
+    throw new Error(`settle time must be a whole number of seconds, got ${settleSeconds}`);
+  }
   if (spec.mode === "full") {
     const result = await db.query(`SELECT * FROM export.${spec.name} ORDER BY 1`);
     const file = `raw/${spec.name}/${spec.name}.parquet`;
@@ -46,13 +50,22 @@ export async function exportBatch(
     params.push(...state.position);
     conditions.push(`(${keys}) > (${state.position.map((_, i) => `$${i + 1}`).join(", ")})`);
   }
-  if (spec.settleColumn) conditions.push(`${spec.settleColumn} < now() - interval '1 minute'`);
+  if (spec.settleColumn) conditions.push(`${spec.settleColumn} < now() - interval '${settleSeconds} seconds'`);
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
   const result = await db.query(
     `SELECT * FROM export.${spec.name} ${where} ORDER BY ${keys} LIMIT ${batchSize}`,
     params,
   );
-  if (result.rows.length === 0) return { table: spec.name, rows: 0, file: null, done: true };
+  if (result.rows.length === 0) {
+    // A table that has never had rows still gets a file with its columns, so readers
+    // of the lake find every table (an empty table, not a missing one).
+    if (!state) {
+      const file = `raw/${spec.name}/${spec.name}-empty.parquet`;
+      await store.put(file, new Uint8Array(toParquet(result.fields, [])));
+      return { table: spec.name, rows: 0, file, done: true };
+    }
+    return { table: spec.name, rows: 0, file: null, done: true };
+  }
 
   const last = result.rows[result.rows.length - 1];
   const position = spec.keys.map((key) => String(last[key]));
@@ -84,12 +97,13 @@ export async function runExport(
   batchSize: number,
   timeLeftMs: () => number,
   reserveMs: number,
+  settleSeconds = 60,
 ): Promise<RunResult> {
   const batches: BatchResult[] = [];
   for (const spec of tables) {
     for (;;) {
       if (timeLeftMs() < reserveMs) return { done: false, batches };
-      const batch = await exportBatch(db, store, spec, batchSize);
+      const batch = await exportBatch(db, store, spec, batchSize, settleSeconds);
       batches.push(batch);
       if (batch.done) break;
     }

@@ -19,6 +19,11 @@ test("PostgreSQL types map to Parquet types", () => {
   assert.equal(parquetType(25), "STRING");
 });
 
+test("a table without rows becomes a valid file with zero rows", async () => {
+  const read = await parquetReadObjects({ file: toParquet([{ name: "return_id", dataTypeID: 20 }], []) });
+  assert.equal(read.length, 0);
+});
+
 test("rows written to Parquet read back with the same values, nulls included", async () => {
   const fields = [
     { name: "parcel_id", dataTypeID: 20 },
