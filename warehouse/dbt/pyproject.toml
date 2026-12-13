@@ -1,0 +1,16 @@
+[project]
+name = "nordlane-dbt"
+version = "0.1.0"
+description = "dbt project of the Nordlane data platform (DuckDB and BigQuery)"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "dbt-core>=1.12.7,<1.13",
+    "dbt-bigquery>=1.12.1,<1.13",
+    "dbt-duckdb>=1.9.6,<2",
+    # DuckDB 2.0 changed the database file format; 1.5 is supported until March 2027.
+    "duckdb>=1.5.6,<1.6",
+]
+
+[tool.uv]
+required-version = "==0.13.10"
+package = false

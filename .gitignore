@@ -30,6 +30,7 @@ coverage/
 warehouse/dbt/target/
 warehouse/dbt/dbt_packages/
 warehouse/dbt/logs/
+warehouse/dbt/.user.yml
 
 # --- DuckDB / local data ---
 *.duckdb

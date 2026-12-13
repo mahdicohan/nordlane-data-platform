@@ -1,0 +1,32 @@
+version: 2
+
+# The raw layer: on BigQuery the tables loaded by nordlane-load-bigquery into
+# nordlane_raw; on DuckDB the same Parquet files read straight from the lake.
+# Raw keeps every exported version of a row; staging keeps the latest.
+sources:
+  - name: raw
+    schema: nordlane_raw
+    config:
+      # dbt-duckdb reads the table from external_location; BigQuery ignores it.
+      meta:
+        external_location: "read_parquet('{{ env_var('LAKE_URI', '../../data/lake') }}/raw/{name}/*.parquet', union_by_name = true)"
+    tables:
+      - name: parcel
+      - name: recipient
+      - name: tour
+      - name: stop
+      - name: delivery_attempt
+      - name: parcel_return
+      - name: parcel_event
+      - name: zone
+      - name: zone_h3_cell
+      - name: hub
+      - name: locker
+      - name: service
+      - name: service_price
+      - name: retailer
+      - name: retailer_segment
+      - name: retailer_tier
+      - name: vehicle_type
+      - name: vehicle
+      - name: courier
