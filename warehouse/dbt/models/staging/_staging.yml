@@ -1,0 +1,180 @@
+version: 2
+
+models:
+  - name: stg_parcel
+    description: One row per parcel, the latest exported version.
+    columns:
+      - name: parcel_id
+        data_tests: [unique, not_null]
+      - name: tracking_code
+        data_tests: [unique, not_null]
+      - name: retailer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_retailer'), field: retailer_id}
+      - name: recipient_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_recipient'), field: recipient_id}
+      - name: service_code
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_service'), field: service_code}
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [booked, at_hub, out_for_delivery, delivered, in_locker, collected, returned_to_retailer]
+
+  - name: stg_recipient
+    description: Delivery addresses without coordinates (H3 cell and postal code).
+    columns:
+      - name: recipient_id
+        data_tests: [unique, not_null]
+      - name: dwelling_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [house, apartment]}
+
+  - name: stg_tour
+    columns:
+      - name: tour_id
+        data_tests: [unique, not_null]
+      - name: wave
+        data_tests:
+          - accepted_values:
+              arguments: {values: [day, evening]}
+      - name: zone_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_zone'), field: zone_id}
+
+  - name: stg_stop
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+      - name: tour_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_tour'), field: tour_id}
+
+  - name: stg_delivery_attempt
+    columns:
+      - name: attempt_id
+        data_tests: [unique, not_null]
+      - name: parcel_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_parcel'), field: parcel_id}
+      - name: stop_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_stop'), field: stop_id}
+      - name: outcome
+        data_tests:
+          - accepted_values:
+              arguments: {values: [delivered, failed]}
+
+  - name: stg_parcel_return
+    columns:
+      - name: return_id
+        data_tests: [unique, not_null]
+      - name: parcel_id
+        data_tests:
+          - unique
+          - relationships:
+              arguments: {to: ref('stg_parcel'), field: parcel_id}
+
+  - name: stg_parcel_event
+    description: >
+      One row per event: duplicates (the same event_id sent twice) removed, keeping the
+      copy that arrived first. is_late marks events that arrived more than an hour after
+      they happened.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [booked, received_at_hub, sorted, out_for_delivery, delivery_failed, delivered,
+                         placed_in_locker, collected_from_locker, return_requested, return_collected,
+                         returned_to_retailer]
+      - name: source
+        data_tests:
+          - accepted_values:
+              arguments: {values: [retailer_api, hub_scanner, courier_app, locker]}
+
+  - name: stg_zone
+    columns:
+      - name: zone_id
+        data_tests: [unique, not_null]
+      - name: zone_code
+        data_tests: [unique, not_null]
+
+  - name: stg_zone_h3_cell
+    columns:
+      - name: h3_cell
+        data_tests: [unique, not_null]
+
+  - name: stg_hub
+    columns:
+      - name: hub_code
+        data_tests: [unique, not_null]
+
+  - name: stg_locker
+    columns:
+      - name: locker_id
+        data_tests: [unique, not_null]
+
+  - name: stg_service
+    columns:
+      - name: service_code
+        data_tests: [unique, not_null]
+
+  - name: stg_service_price
+    columns:
+      - name: service_code
+        data_tests: [not_null]
+
+  - name: stg_retailer
+    columns:
+      - name: retailer_id
+        data_tests: [unique, not_null]
+      - name: segment_code
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_retailer_segment'), field: segment_code}
+      - name: tier_code
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_retailer_tier'), field: tier_code}
+
+  - name: stg_retailer_segment
+    columns:
+      - name: segment_code
+        data_tests: [unique, not_null]
+
+  - name: stg_retailer_tier
+    columns:
+      - name: tier_code
+        data_tests: [unique, not_null]
+
+  - name: stg_vehicle_type
+    columns:
+      - name: vehicle_type_code
+        data_tests: [unique, not_null]
+
+  - name: stg_vehicle
+    columns:
+      - name: vehicle_code
+        data_tests: [unique, not_null]
+
+  - name: stg_courier
+    columns:
+      - name: courier_id
+        data_tests: [unique, not_null]

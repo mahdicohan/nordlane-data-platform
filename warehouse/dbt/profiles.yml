@@ -1,0 +1,44 @@
+# No secrets here: BigQuery uses Application Default Credentials
+# (gcloud auth application-default login), DuckDB is a local file.
+nordlane:
+  target: duckdb
+  outputs:
+    # Reads the lake from data/lake (LAKE_BACKEND=local, CI).
+    duckdb:
+      type: duckdb
+      path: nordlane.duckdb
+      schema: nordlane
+      threads: 4
+      settings:
+        # Timestamps without a zone are read as UTC, never as the machine's local time.
+        TimeZone: UTC
+
+    # Reads the lake from the LocalStack bucket over S3.
+    duckdb_localstack:
+      type: duckdb
+      path: nordlane.duckdb
+      schema: nordlane
+      threads: 4
+      settings:
+        # Timestamps without a zone are read as UTC, never as the machine's local time.
+        TimeZone: UTC
+      extensions: [httpfs]
+      secrets:
+        - type: s3
+          key_id: test
+          secret: test
+          region: us-east-1
+          endpoint: "{{ env_var('LAKE_S3_ENDPOINT', '127.0.0.1:14566') }}"
+          url_style: path
+          use_ssl: false
+
+    bigquery:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: nordlane
+      location: "{{ env_var('BQ_LOCATION', 'EU') }}"
+      threads: 4
+      job_execution_timeout_seconds: 600
+      # A query that would scan more than 20 GB fails instead of using up the free 1 TB.
+      maximum_bytes_billed: 20000000000

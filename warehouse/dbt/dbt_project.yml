@@ -1,0 +1,16 @@
+name: nordlane
+version: "0.1.0"
+config-version: 2
+profile: nordlane
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target"]
+
+models:
+  nordlane:
+    staging:
+      +schema: staging
+      +materialized: view
