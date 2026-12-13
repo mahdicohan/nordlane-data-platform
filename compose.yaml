@@ -126,6 +126,7 @@ services:
       PGUSER: nordlane_export
       PGPASSWORD: ${EXPORT_DB_PASSWORD:-}
       LAKE_DIR: /lake
+      EXPORT_SETTLE_SECONDS: ${EXPORT_SETTLE_SECONDS:-60}
       NPM_CONFIG_UPDATE_NOTIFIER: "false"
       NPM_CONFIG_FUND: "false"
     volumes:
