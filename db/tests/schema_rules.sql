@@ -7,7 +7,7 @@ CREATE SCHEMA tap;
 CREATE EXTENSION pgtap SCHEMA tap;
 SET search_path = tap, public;
 
-SELECT plan(19);
+SELECT plan(20);
 
 -- Extensions stay in the schemas V1 put them in.
 SELECT has_extension('public', 'postgis', 'postgis is in public');
@@ -103,6 +103,11 @@ SELECT ok(has_table_privilege('nordlane_exporter', 'export.parcel', 'SELECT'),
           'the exporter group can read the export views');
 SELECT ok(NOT has_table_privilege('nordlane_exporter', 'ops.recipient', 'SELECT'),
           'the exporter group cannot read the operational tables');
+SELECT is_empty(
+    $$SELECT table_name || '.' || column_name FROM information_schema.columns
+      WHERE table_schema = 'export' AND column_name IN ('lat', 'lon', 'geom')
+        AND table_name NOT IN ('hub', 'locker')$$,
+    'no export view except hubs and lockers has coordinates');
 SELECT columns_are('export', 'recipient',
                    ARRAY['recipient_id', 'h3_cell', 'postal_code', 'zone_id', 'dwelling_type'],
                    'recipients leave the database without coordinates');
