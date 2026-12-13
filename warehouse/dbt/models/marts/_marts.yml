@@ -100,3 +100,19 @@ models:
       - name: parcel_id
         description: Every event belongs to a parcel.
         data_tests: [not_null]
+
+  - name: kpi_daily
+    description: >
+      One row per day and zone with the additive counts and sums behind the KPIs.
+      Rates are computed after summing (docs/metric-catalogue.md).
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: zone_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_zone'), field: zone_id}
