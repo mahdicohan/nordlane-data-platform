@@ -152,9 +152,12 @@ jobs:
         run: task gen:build END_DATE=2025-09-14
 
       # LocalStack needs an account token, so CI exports with the same code to a local folder.
+      # Nothing else writes to this database, so rows need not settle for a minute: without
+      # this, rows written by the last generator step would wait for a next export.
       - name: Export the generated data to a local lake
         env:
           UV_LOCKED: "1"
+          EXPORT_SETTLE_SECONDS: "0"
         run: |
           task db:logins
           task export:install
