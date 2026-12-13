@@ -98,7 +98,9 @@ services:
       # Lambda functions run in their own containers; on this network they reach PostgreSQL as "postgres".
       LAMBDA_DOCKER_NETWORK: nordlane_default
     ports:
-      - "127.0.0.1:${LOCALSTACK_HOST_PORT:-4566}:4566"
+      # Host port in the 1xxxx range like the other services: Windows can reserve ports
+      # such as 4566 for Hyper-V after a restart.
+      - "127.0.0.1:${LOCALSTACK_HOST_PORT:-14566}:4566"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./services/export/dist:/opt/nordlane/export:ro
