@@ -1,0 +1,102 @@
+version: 2
+
+models:
+  - name: dim_date
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+  - name: dim_zone
+    columns:
+      - name: zone_id
+        data_tests: [unique, not_null]
+
+  - name: dim_retailer
+    columns:
+      - name: retailer_id
+        data_tests: [unique, not_null]
+
+  - name: dim_service
+    columns:
+      - name: service_code
+        data_tests: [unique, not_null]
+
+  - name: dim_vehicle_type
+    columns:
+      - name: vehicle_type_code
+        data_tests: [unique, not_null]
+
+  - name: dim_courier
+    columns:
+      - name: courier_id
+        data_tests: [unique, not_null]
+
+  - name: fct_parcel
+    description: One row per parcel, from booking to its final state, with revenue.
+    columns:
+      - name: parcel_id
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+      - name: retailer_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_retailer'), field: retailer_id}
+      - name: zone_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_zone'), field: zone_id}
+      - name: list_price_sek
+        description: List price of the service on the booking day (every parcel must find one).
+        data_tests: [not_null]
+
+  - name: fct_delivery_attempt
+    columns:
+      - name: attempt_id
+        data_tests: [unique, not_null]
+      - name: parcel_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('fct_parcel'), field: parcel_id}
+      - name: date_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_key}
+
+  - name: fct_stop
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+      - name: eta_error_minutes
+        data_tests: [not_null]
+
+  - name: fct_tour
+    columns:
+      - name: tour_id
+        data_tests: [unique, not_null]
+      - name: zone_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_zone'), field: zone_id}
+      - name: tour_cost_sek
+        data_tests: [not_null]
+
+  - name: fct_parcel_return
+    columns:
+      - name: return_id
+        data_tests: [unique, not_null]
+
+  - name: fct_parcel_event
+    description: >
+      One row per parcel event. Incremental on DuckDB with a lookback of lookback_days
+      for late events; a full table on BigQuery.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: parcel_id
+        description: Every event belongs to a parcel.
+        data_tests: [not_null]
