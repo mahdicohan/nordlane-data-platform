@@ -23,6 +23,7 @@ nordlane-generate-demand = "nordlane.generate_demand:main"
 nordlane-generate-operations = "nordlane.generate_operations:main"
 nordlane-generate-events = "nordlane.generate_events:main"
 nordlane-check-data = "nordlane.check_data:main"
+nordlane-write-dbt-seeds = "nordlane.dbt_seeds:main"
 
 [dependency-groups]
 dev = [

@@ -1,0 +1,3 @@
+vehicle_type_code,fixed_cost_per_day_sek,cost_per_km_sek
+electric_van,450,4.5
+cargo_bike,150,0.5
