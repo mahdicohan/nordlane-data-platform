@@ -1,0 +1,6 @@
+parameter,value
+courier_cost_per_paid_hour_sek,300
+day_shift_paid_hours,8
+evening_shift_paid_hours,6
+handling_cost_per_parcel_sek,15
+partner_price_per_parcel_sek,42
