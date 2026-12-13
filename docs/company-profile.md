@@ -146,4 +146,4 @@ Normal days are weekdays in September and October 2025: no campaigns, no peak se
 | ETA error P50 / P90 | 5 to 12 min / 20 to 40 min |
 | Zero-tailpipe share | 97% to 100% |
 
-Exact KPI definitions (numerators, denominators, owners) are in the metric catalogue.
+Exact KPI definitions (numerators, denominators, owners) are in the [metric catalogue](metric-catalogue.md).
