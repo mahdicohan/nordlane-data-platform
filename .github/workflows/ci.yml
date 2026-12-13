@@ -160,6 +160,11 @@ jobs:
           task export:install
           task lake:export LAKE_BACKEND=local
 
+      - name: Build and test the dbt models on DuckDB
+        env:
+          UV_LOCKED: "1"
+        run: task dbt:build LAKE_BACKEND=local
+
       - name: Show database log on failure
         if: failure()
         run: docker compose --profile core logs postgres
