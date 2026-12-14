@@ -4,6 +4,7 @@
 \set ON_ERROR_STOP on
 \getenv export_password EXPORT_DB_PASSWORD
 \getenv airflow_password AIRFLOW_DB_PASSWORD
+\getenv metabase_password METABASE_DB_PASSWORD
 
 SELECT 'CREATE ROLE nordlane_export LOGIN'
 WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'nordlane_export')
@@ -27,3 +28,16 @@ WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_database WHERE datname = 'airflow')
 \gexec
 
 REVOKE CONNECT ON DATABASE airflow FROM PUBLIC;
+
+-- Metabase keeps its questions, dashboards and users in its own database, like Airflow.
+SELECT 'CREATE ROLE nordlane_metabase LOGIN'
+WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'nordlane_metabase')
+\gexec
+
+ALTER ROLE nordlane_metabase PASSWORD :'metabase_password';
+
+SELECT 'CREATE DATABASE metabase OWNER nordlane_metabase'
+WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_database WHERE datname = 'metabase')
+\gexec
+
+REVOKE CONNECT ON DATABASE metabase FROM PUBLIC;
