@@ -3,7 +3,8 @@
 The same dbt project is built on two warehouses from the same lake files: BigQuery (the
 main warehouse) and DuckDB (local, no account needed). DuckDB is built on every run;
 BigQuery only when it can be reached (project configured, credentials valid), so the
-pipeline also runs on a machine without a Google account (ADR-0014).
+pipeline also runs on a machine without a Google account (ADR-0014). After a DuckDB
+build, a copy of the file is published for the dashboards.
 
 Every step can run again safely: the export continues from its saved positions, the
 loader skips files it has already loaded, and dbt rebuilds or merges by key.
@@ -92,8 +93,26 @@ def nordlane_daily():
         operator_args={"pool": "duckdb"},
     )
 
+    @task.bash(pool="duckdb")
+    def publish_duckdb() -> str:
+        """Copy the DuckDB file for the dashboards. A DuckDB file has one writer or many
+        readers, so Metabase reads this copy and never blocks the next dbt run. The copy
+        is written under a temporary name and renamed, so a reader never sees half a file.
+        The pool keeps dbt from writing while the file is copied."""
+        return (
+            "set -euo pipefail; "
+            'published="$(dirname "$DUCKDB_PATH")/nordlane_bi.duckdb"; '
+            # A WAL file means the last writer did not close the database cleanly, and
+            # the copy would miss its changes.
+            'if [ -e "$DUCKDB_PATH.wal" ]; then echo "WAL file found, not publishing" >&2; exit 1; fi; '
+            'cp "$DUCKDB_PATH" "$published.tmp"; '
+            'mv -f "$published.tmp" "$published"; '
+            'ls -l "$published"'
+        )
+
     load = load_to_bigquery()
     export_to_lake() >> choose_warehouse() >> [load, dbt_duckdb]
+    dbt_duckdb >> publish_duckdb()
     load >> dbt_bigquery
 
 
