@@ -66,12 +66,15 @@ def test_retailers_match_the_company_profile(profile):
         assert by_segment[segment] == pytest.approx(s["volume_share"], abs=1e-9)
 
 
-@pytest.mark.parametrize(("first", "second", "expected"), [
-    ("Rönn", "näs", "Rönnäs"),
-    ("Tall", "lund", "Tallund"),
-    ("Ek", "kulla", "Ekkulla"),
-    ("Lingon", "vik", "Lingonvik"),
-])
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        ("Rönn", "näs", "Rönnäs"),
+        ("Tall", "lund", "Tallund"),
+        ("Ek", "kulla", "Ekkulla"),
+        ("Lingon", "vik", "Lingonvik"),
+    ],
+)
 def test_compound_drops_a_third_repeated_letter(first, second, expected):
     assert compound(first, second) == expected
 

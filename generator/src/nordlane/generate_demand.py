@@ -38,16 +38,24 @@ def main() -> None:
                                            apartment_at_low, apartment_high_density, apartment_at_high)
             VALUES (%s, %s, %s, %s, %s, %s, %s)
             """,
-            (profile["generator"]["seed"], area["unique_recipients"], two_parcels,
-             apartments["low_density"], apartments["at_low_density"],
-             apartments["high_density"], apartments["at_high_density"]),
+            (
+                profile["generator"]["seed"],
+                area["unique_recipients"],
+                two_parcels,
+                apartments["low_density"],
+                apartments["at_low_density"],
+                apartments["high_density"],
+                apartments["at_high_density"],
+            ),
         )
         cur.executemany(
             "INSERT INTO gen.daily_volume (delivery_date, parcels, orders) VALUES (%s, %s, %s)",
             [(day, parcels, round(parcels / (1 + two_parcels))) for day, parcels in plan.items()],
         )
-        cur.executemany("INSERT INTO gen.service_mix VALUES (%s, %s, %s)",
-                        [(seg, svc, round(share, 8)) for seg, svc, share in service_mix(profile)])
+        cur.executemany(
+            "INSERT INTO gen.service_mix VALUES (%s, %s, %s)",
+            [(seg, svc, round(share, 8)) for seg, svc, share in service_mix(profile)],
+        )
         cur.executemany("INSERT INTO gen.service_slot VALUES (%s, %s, %s, %s)", service_slots(profile))
         cur.executemany("INSERT INTO gen.booking_rule VALUES (%s, %s, %s, %s, %s)", booking_rules(profile))
 
@@ -93,8 +101,10 @@ def main() -> None:
         """)
         days = cur.fetchall()
 
-    print(f"recipients with parcels: {recipients_with_parcels:,}, {per_recipient} parcels each; "
-          f"{apartment_pct}% in apartments")
+    print(
+        f"recipients with parcels: {recipients_with_parcels:,}, {per_recipient} parcels each; "
+        f"{apartment_pct}% in apartments"
+    )
     print(f"planned parcels: {sum(plan.values()):,}")
     print("service mix %: " + ", ".join(f"{s} {p}" for s, p in mix))
     print("sample days: " + ", ".join(f"{d} {n:,}" for d, n in days))

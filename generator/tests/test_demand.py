@@ -34,7 +34,7 @@ def test_average_october_weekday_is_the_normal_volume(profile, plan):
 
 def test_campaign_days_use_their_own_factor(plan):
     assert plan[date(2025, 11, 28)] == 36_000  # Black Friday: 18,000 x 2.0
-    assert plan[date(2025, 12, 1)] == 37_800   # Cyber Monday: 18,000 x 2.1
+    assert plan[date(2025, 12, 1)] == 37_800  # Cyber Monday: 18,000 x 2.1
 
 
 def test_closed_days_and_ordinary_sundays_have_no_deliveries(plan):

@@ -1,0 +1,12 @@
+# Python lint and format rules for the whole repository (generator, warehouse/loader,
+# orchestration). Runs as a pre-commit hook, so also in CI.
+target-version = "py314"
+line-length = 120
+extend-exclude = ["warehouse/dbt"]
+
+[lint]
+# E/W pycodestyle, F pyflakes, I import order, B bugbear, UP newer Python syntax.
+select = ["E", "W", "F", "I", "B", "UP"]
+
+[lint.isort]
+known-first-party = ["nordlane", "nordlane_loader"]

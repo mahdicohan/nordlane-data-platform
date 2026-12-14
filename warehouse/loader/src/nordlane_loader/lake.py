@@ -10,8 +10,8 @@ RAW_PREFIX = "raw/"
 
 @dataclass(frozen=True)
 class LakeFile:
-    key: str        # for example raw/parcel_event/parcel_event-2025...-1234.parquet
-    checksum: str   # changes when the content changes
+    key: str  # for example raw/parcel_event/parcel_event-2025...-1234.parquet
+    checksum: str  # changes when the content changes
 
     @property
     def table(self) -> str:
@@ -34,8 +34,10 @@ class LocalLake:
 
     def files(self) -> list[LakeFile]:
         return sorted(
-            (LakeFile(path.relative_to(self.root).as_posix(), hashlib.md5(path.read_bytes()).hexdigest())
-             for path in (self.root / RAW_PREFIX).rglob("*.parquet")),
+            (
+                LakeFile(path.relative_to(self.root).as_posix(), hashlib.md5(path.read_bytes()).hexdigest())
+                for path in (self.root / RAW_PREFIX).rglob("*.parquet")
+            ),
             key=lambda f: f.key,
         )
 

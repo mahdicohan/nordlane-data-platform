@@ -84,9 +84,12 @@ def main() -> None:
 
     with psycopg.connect() as conn, conn.cursor() as cur:
         cur.execute("DELETE FROM geo_import.locker_site")
-        with args.csv.open("rb") as f, cur.copy(
-            "COPY geo_import.locker_site (site_type, lat, lon) FROM STDIN WITH (FORMAT csv, HEADER true)"
-        ) as copy:
+        with (
+            args.csv.open("rb") as f,
+            cur.copy(
+                "COPY geo_import.locker_site (site_type, lat, lon) FROM STDIN WITH (FORMAT csv, HEADER true)"
+            ) as copy,
+        ):
             while chunk := f.read(1 << 16):
                 copy.write(chunk)
 
@@ -106,25 +109,38 @@ def main() -> None:
         for zone_code, site_type, lat, lon, catchment in cur.fetchall():
             # +1 so a site without residents nearby can still be chosen, just rarely.
             candidates.setdefault(zone_code, []).append(
-                {"site_type": site_type, "lat": lat, "lon": lon, "weight": catchment + 1})
+                {"site_type": site_type, "lat": lat, "lon": lon, "weight": catchment + 1}
+            )
 
         per_zone = largest_remainder(residents, config["count"])
-        target = {zone_code: zone_spacing_m(area_km2[zone_code], k, config["spacing_factor"],
-                                            config["min_spacing_m"])
-                  for zone_code, k in per_zone.items()}
+        target = {
+            zone_code: zone_spacing_m(area_km2[zone_code], k, config["spacing_factor"], config["min_spacing_m"])
+            for zone_code, k in per_zone.items()
+        }
         spacing: dict[str, float] = {}
         chosen: list[dict] = []
         short: dict[str, int] = {}
         for zone_code in sorted(per_zone):
             try:
                 sites, spacing[zone_code] = select_sites_relaxing(
-                    candidates.get(zone_code, []), per_zone[zone_code], target[zone_code],
-                    config["min_spacing_m"], rng, taken=chosen)
+                    candidates.get(zone_code, []),
+                    per_zone[zone_code],
+                    target[zone_code],
+                    config["min_spacing_m"],
+                    rng,
+                    taken=chosen,
+                )
             except ValueError:
                 # Not enough well-spread host sites (Lidingö): place what fits.
                 spacing[zone_code] = config["min_spacing_m"]
-                sites = select_sites(candidates.get(zone_code, []), per_zone[zone_code],
-                                     spacing[zone_code], rng, taken=chosen, allow_fewer=True)
+                sites = select_sites(
+                    candidates.get(zone_code, []),
+                    per_zone[zone_code],
+                    spacing[zone_code],
+                    rng,
+                    taken=chosen,
+                    allow_fewer=True,
+                )
                 short[zone_code] = per_zone[zone_code] - len(sites)
             chosen += sites
 
@@ -134,15 +150,19 @@ def main() -> None:
             for zone_code in sorted(extra):
                 if extra[zone_code]:
                     sites, spacing[zone_code] = select_sites_relaxing(
-                        candidates[zone_code], extra[zone_code], spacing[zone_code],
-                        config["min_spacing_m"], rng, taken=chosen)
+                        candidates[zone_code],
+                        extra[zone_code],
+                        spacing[zone_code],
+                        config["min_spacing_m"],
+                        rng,
+                        taken=chosen,
+                    )
                     chosen += sites
 
         # Codes follow the order in which lockers opened.
         first_day = date.fromisoformat(config["network_start"])
         last_day = date.fromisoformat(profile["generator"]["start_date"]) - timedelta(days=1)
-        opened = sorted(first_day + timedelta(days=rng.randrange((last_day - first_day).days + 1))
-                        for _ in chosen)
+        opened = sorted(first_day + timedelta(days=rng.randrange((last_day - first_day).days + 1)) for _ in chosen)
         sizes = compartment_counts(len(chosen), config["avg_compartments"], config["compartments_sigma"], rng)
         rng.shuffle(chosen)
 
@@ -154,8 +174,10 @@ def main() -> None:
             INSERT INTO ref.locker (locker_code, lat, lon, site_type, compartments, opened_on)
             VALUES (%s, %s, %s, %s, %s, %s)
             """,
-            [(f"LCK-{n:04d}", s["lat"], s["lon"], s["site_type"], size, day)
-             for n, (s, size, day) in enumerate(zip(chosen, sizes, opened, strict=True), start=1)],
+            [
+                (f"LCK-{n:04d}", s["lat"], s["lon"], s["site_type"], size, day)
+                for n, (s, size, day) in enumerate(zip(chosen, sizes, opened, strict=True), start=1)
+            ],
         )
 
         cur.execute("SELECT site_type, count(*) FROM ref.locker GROUP BY site_type ORDER BY 2 DESC")
@@ -166,14 +188,20 @@ def main() -> None:
         coverage = cur.fetchall()
 
     total_candidates = sum(len(c) for c in candidates.values())
-    print(f"placed {len(chosen)} lockers at {total_candidates} candidate sites; "
-          f"compartments avg {avg_size}, min {min_size}, max {max_size}")
+    print(
+        f"placed {len(chosen)} lockers at {total_candidates} candidate sites; "
+        f"compartments avg {avg_size}, min {min_size}, max {max_size}"
+    )
     print("by site type: " + ", ".join(f"{t} {n}" for t, n in by_type))
     for zone_code, missing in short.items():
-        print(f"{zone_code}: {missing} lockers did not fit at {config['min_spacing_m']} m spacing "
-              "and were placed in other zones")
-    print(f"{'zone':<8}{'lockers':>8}{'area':>10}{'spacing':>9}{'<=500 m':>9}{'<=1 km':>8}"
-          "   (area weighted by residents; * spacing lowered from the formula's value)")
+        print(
+            f"{zone_code}: {missing} lockers did not fit at {config['min_spacing_m']} m spacing "
+            "and were placed in other zones"
+        )
+    print(
+        f"{'zone':<8}{'lockers':>8}{'area':>10}{'spacing':>9}{'<=500 m':>9}{'<=1 km':>8}"
+        "   (area weighted by residents; * spacing lowered from the formula's value)"
+    )
     for zone_code, lockers, within_500, within_1000 in coverage:
         area = f"{area_km2[zone_code]:.1f} km2" if zone_code in area_km2 else ""
         metres = ""

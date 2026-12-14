@@ -53,7 +53,7 @@ def test_stories_outside_a_short_window_are_skipped(profile):
     _, skipped = story_parameters(profile)
     assert skipped == set()
     short = copy.deepcopy(profile)
-    short["generator"]["end_date"] = "2025-11-29"   # Black Friday week runs to 30 November
+    short["generator"]["end_date"] = "2025-11-29"  # Black Friday week runs to 30 November
     _, skipped = story_parameters(short)
     assert skipped == {"peak_week_zero_tailpipe", "heavy_snow_on_time", "january_returns_peak_ratio"}
 

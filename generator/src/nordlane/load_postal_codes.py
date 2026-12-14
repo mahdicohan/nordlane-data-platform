@@ -18,10 +18,13 @@ def main() -> None:
 
     with psycopg.connect() as conn, conn.cursor() as cur:
         cur.execute("DELETE FROM geo_import.cell_postal_code")
-        with args.csv.open("rb") as f, cur.copy(
-            "COPY geo_import.cell_postal_code (h3_cell, postal_code, address_count) "
-            "FROM STDIN WITH (FORMAT csv, HEADER true)"
-        ) as copy:
+        with (
+            args.csv.open("rb") as f,
+            cur.copy(
+                "COPY geo_import.cell_postal_code (h3_cell, postal_code, address_count) "
+                "FROM STDIN WITH (FORMAT csv, HEADER true)"
+            ) as copy,
+        ):
             while chunk := f.read(1 << 16):
                 copy.write(chunk)
         cur.execute("UPDATE ref.zone_h3_cell SET postal_code = NULL")
@@ -34,9 +37,7 @@ def main() -> None:
         cur.execute("SELECT count(*) FROM ref.zone_h3_cell WHERE population > 0 AND postal_code IS NULL")
         (missing,) = cur.fetchone()
         if missing:
-            raise SystemExit(
-                f"{missing} populated cells have no postal code; rebuild geo/derived/postal_codes.csv"
-            )
+            raise SystemExit(f"{missing} populated cells have no postal code; rebuild geo/derived/postal_codes.csv")
         cur.execute("""
             SELECT count(*), count(DISTINCT postal_code),
                    round(100.0 * count(*) FILTER (WHERE address_count > 0) / count(*), 1)

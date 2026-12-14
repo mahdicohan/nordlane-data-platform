@@ -22,14 +22,20 @@ def seed_tables(profile: dict) -> dict[str, list[dict]]:
             {"parameter": "courier_cost_per_paid_hour_sek", "value": couriers["cost_per_paid_hour"]},
             {"parameter": "day_shift_paid_hours", "value": couriers["shifts"]["day"]["paid_hours"]},
             {"parameter": "evening_shift_paid_hours", "value": couriers["shifts"]["evening"]["paid_hours"]},
-            {"parameter": "handling_cost_per_parcel_sek",
-             "value": costs["hub_cost_per_parcel"] + costs["overhead_per_parcel"]},
+            {
+                "parameter": "handling_cost_per_parcel_sek",
+                "value": costs["hub_cost_per_parcel"] + costs["overhead_per_parcel"],
+            },
             {"parameter": "partner_price_per_parcel_sek", "value": fleet["partner_van"]["price_per_parcel"]},
         ],
         "vehicle_cost": [
-            {"vehicle_type_code": code, "fixed_cost_per_day_sek": spec["fixed_cost_per_day"],
-             "cost_per_km_sek": spec["cost_per_km"]}
-            for code, spec in fleet.items() if spec["own_fleet"]
+            {
+                "vehicle_type_code": code,
+                "fixed_cost_per_day_sek": spec["fixed_cost_per_day"],
+                "cost_per_km_sek": spec["cost_per_km"],
+            }
+            for code, spec in fleet.items()
+            if spec["own_fleet"]
         ],
         "kpi_sanity_range": [
             {"kpi": name, "min_value": limits["min"], "max_value": limits["max"]}
@@ -37,7 +43,9 @@ def seed_tables(profile: dict) -> dict[str, list[dict]]:
         ],
         "kpi_normal_period": [
             {"from_date": period[0].isoformat(), "to_date": period[1].isoformat()},
-        ] if period else [],
+        ]
+        if period
+        else [],
     }
 
 
