@@ -97,6 +97,10 @@ jobs:
           sudo install task /usr/local/bin/task
           task --version
 
+      # Compose reads every service of the file, and postgres requires its variables.
+      - name: Create .env for CI
+        run: cp .env.example .env
+
       # Builds the image and imports every DAG, including Cosmos rendering the dbt
       # project into tasks. No database, LocalStack or Google needed.
       - name: Build the Airflow image and check the DAGs
