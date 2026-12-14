@@ -26,10 +26,15 @@ def day_conditions(weather_csv: Path, profile: dict) -> list[tuple[date, str, fl
         for row in csv.DictReader(f):
             weather = weather_class(float(row["rain_mm"]), float(row["snowfall_cm"]), model["weather_thresholds"])
             sunset = datetime.fromisoformat(row["sunset"]).time()
-            rows.append((date.fromisoformat(row["date"]), weather,
-                         model["weather_delay_factor"].get(weather, 1.0),
-                         model["weather_failure_multiplier"].get(weather, 1.0),
-                         sunset < evening_start))
+            rows.append(
+                (
+                    date.fromisoformat(row["date"]),
+                    weather,
+                    model["weather_delay_factor"].get(weather, 1.0),
+                    model["weather_failure_multiplier"].get(weather, 1.0),
+                    sunset < evening_start,
+                )
+            )
     return rows
 
 

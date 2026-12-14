@@ -46,12 +46,18 @@ def main() -> None:
             couriers,
         )
 
-    print(f"loaded {len(vehicles)} vehicles: "
-          + ", ".join(f"{t} {n}" for t, n in Counter((v[1], v[2]) for v in vehicles).items()))
-    print(f"loaded {len(couriers)} couriers: "
-          + ", ".join(f"{hub} {c} {n}" for (hub, c), n in sorted(Counter((c[1], c[2]) for c in couriers).items())))
-    print("couriers on duty per hub and wave: "
-          + ", ".join(f"{hub} {wave} {n}" for (hub, wave), n in sorted(couriers_on_duty(profile).items())))
+    print(
+        f"loaded {len(vehicles)} vehicles: "
+        + ", ".join(f"{t} {n}" for t, n in Counter((v[1], v[2]) for v in vehicles).items())
+    )
+    print(
+        f"loaded {len(couriers)} couriers: "
+        + ", ".join(f"{hub} {c} {n}" for (hub, c), n in sorted(Counter((c[1], c[2]) for c in couriers).items()))
+    )
+    print(
+        "couriers on duty per hub and wave: "
+        + ", ".join(f"{hub} {wave} {n}" for (hub, wave), n in sorted(couriers_on_duty(profile).items()))
+    )
 
 
 if __name__ == "__main__":

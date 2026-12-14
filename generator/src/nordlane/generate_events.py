@@ -111,8 +111,10 @@ def main() -> None:
     with psycopg.connect() as conn, conn.cursor() as cur:
         cur.execute("DELETE FROM gen.event_parameter")
         cur.execute("DELETE FROM gen.return_rate")
-        cur.execute(f"INSERT INTO gen.event_parameter ({', '.join(params)}) "
-                    f"VALUES ({', '.join(['%s'] * len(params))})", list(params.values()))
+        cur.execute(
+            f"INSERT INTO gen.event_parameter ({', '.join(params)}) VALUES ({', '.join(['%s'] * len(params))})",
+            list(params.values()),
+        )
         cur.executemany("INSERT INTO gen.return_rate VALUES (%s, %s)", rates)
         cur.execute((SQL_DIR / "events_outcomes.sql").read_text(encoding="utf-8"))
         conn.commit()
@@ -136,9 +138,13 @@ def main() -> None:
         last_day = date.fromisoformat(profile["generator"]["end_date"])
         for from_date, to_date in month_ranges(first_ingest, last_day):
             cur.execute("TRUNCATE ingest_month")
-            cur.execute("INSERT INTO ingest_month VALUES (%s, %s)",
-                        (datetime(from_date.year, from_date.month, 1, tzinfo=UTC),
-                         datetime(to_date.year, to_date.month, 1, tzinfo=UTC)))
+            cur.execute(
+                "INSERT INTO ingest_month VALUES (%s, %s)",
+                (
+                    datetime(from_date.year, from_date.month, 1, tzinfo=UTC),
+                    datetime(to_date.year, to_date.month, 1, tzinfo=UTC),
+                ),
+            )
             cur.execute(load_sql)
             conn.commit()
             print(f"events ingested {from_date:%Y-%m}: {cur.rowcount:,}, {time.monotonic() - started:.0f} s")

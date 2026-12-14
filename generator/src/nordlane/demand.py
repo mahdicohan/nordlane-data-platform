@@ -22,8 +22,9 @@ def daily_parcels(profile: dict) -> dict[date, int]:
     campaigns = {date.fromisoformat(c["date"]): c["factor"] for c in volume["campaign_days"]}
     extra_sundays = {date.fromisoformat(d) for d in volume["extra_sundays"]["dates"]}
     closed = {date.fromisoformat(d) for d in volume["closed_days"]}
-    seasons = [(date.fromisoformat(s["from"]), date.fromisoformat(s["to"]), s["factor"])
-               for s in volume["season_factor"]]
+    seasons = [
+        (date.fromisoformat(s["from"]), date.fromisoformat(s["to"]), s["factor"]) for s in volume["season_factor"]
+    ]
 
     plan = {}
     day = start
@@ -36,8 +37,11 @@ def daily_parcels(profile: dict) -> dict[date, int]:
             season = [f for first, last, f in seasons if first <= day <= last]
             if len(season) != 1:
                 raise ValueError(f"{day} is covered by {len(season)} season factors, expected 1")
-            weekday = (volume["extra_sundays"]["factor"] if day in extra_sundays
-                       else volume["weekday_factor"][WEEKDAYS[day.weekday()]])
+            weekday = (
+                volume["extra_sundays"]["factor"]
+                if day in extra_sundays
+                else volume["weekday_factor"][WEEKDAYS[day.weekday()]]
+            )
             factor = weekday * season[0]
         plan[day] = round(volume["normal_weekday_parcels"] * factor)
         day += timedelta(days=1)
@@ -65,7 +69,7 @@ def service_mix(profile: dict) -> list[tuple[str, str, float]]:
     open_total = sum(open_services.values())
 
     mix = []
-    for segment, seg in segments.items():
+    for segment in segments:
         segment_share = {}
         for code, s in restricted.items():
             if segment in s["segments"]:
@@ -98,6 +102,8 @@ def booking_rules(profile: dict) -> list[tuple[str, int, float, str, str]]:
         if "order_cutoff" in s:
             rules.append((code, 0, 1.0, hours["from"], s["order_cutoff"]))
         else:
-            rules += [(code, int(days), share, hours["from"], hours["to"])
-                      for days, share in services["booking_lead_days"].items()]
+            rules += [
+                (code, int(days), share, hours["from"], hours["to"])
+                for days, share in services["booking_lead_days"].items()
+            ]
     return rules

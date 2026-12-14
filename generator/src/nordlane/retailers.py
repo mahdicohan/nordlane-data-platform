@@ -11,8 +11,28 @@ from datetime import date, timedelta
 
 # Invented names: a stem from two parts plus a word that fits the segment.
 # No brands; the stems are ordinary Swedish nature and place words.
-STEM_FIRST = ["Lingon", "Hjortron", "Smultron", "Ek", "Björk", "Lind", "Gran", "Tall", "Asp", "Rönn",
-              "Hassel", "Ljung", "Sälg", "Klöver", "Mossa", "Ängs", "Sjö", "Fjäll", "Kvarn", "Sten"]
+STEM_FIRST = [
+    "Lingon",
+    "Hjortron",
+    "Smultron",
+    "Ek",
+    "Björk",
+    "Lind",
+    "Gran",
+    "Tall",
+    "Asp",
+    "Rönn",
+    "Hassel",
+    "Ljung",
+    "Sälg",
+    "Klöver",
+    "Mossa",
+    "Ängs",
+    "Sjö",
+    "Fjäll",
+    "Kvarn",
+    "Sten",
+]
 STEM_SECOND = ["kulla", "dal", "vik", "glänta", "lund", "näs", "holm", "strand", "ås", "torp"]
 SEGMENT_WORDS = {
     "ecommerce": ["Handel", "Butiken", "Direkt", "Shop"],
@@ -52,8 +72,13 @@ def allocate_counts(tier_counts: dict[str, int], segment_counts: dict[str, int])
     return counts
 
 
-def rake_volume(counts: dict[tuple, int], tier_shares: dict[str, float], segment_shares: dict[str, float],
-                tolerance: float = 1e-12, max_iterations: int = 1000) -> dict[tuple, float]:
+def rake_volume(
+    counts: dict[tuple, int],
+    tier_shares: dict[str, float],
+    segment_shares: dict[str, float],
+    tolerance: float = 1e-12,
+    max_iterations: int = 1000,
+) -> dict[tuple, float]:
     """Volume share per tier and segment that matches both sets of shares.
 
     Iterative proportional fitting (raking): start from the tier's average share per
@@ -78,8 +103,7 @@ def rake_volume(counts: dict[tuple, int], tier_shares: dict[str, float], segment
             for t in tier_shares:
                 volume[t, s] *= share / column
         # Columns are exact after the last pass; stop when the rows are too.
-        if all(abs(sum(volume[t, s] for s in segment_shares) - share) < tolerance
-               for t, share in tier_shares.items()):
+        if all(abs(sum(volume[t, s] for s in segment_shares) - share) < tolerance for t, share in tier_shares.items()):
             return volume
     raise ValueError("volume shares did not converge")
 
@@ -92,16 +116,18 @@ def retailer_rows(profile: dict) -> list[dict]:
     # change the retailers.
     rng = random.Random(f"{profile['generator']['seed']}:retailers")
 
-    counts = allocate_counts({t: v["count"] for t, v in tiers.items()},
-                             {s: v["count"] for s, v in segments.items()})
-    volume = rake_volume(counts, {t: v["volume_share"] for t, v in tiers.items()},
-                         {s: v["volume_share"] for s, v in segments.items()})
+    counts = allocate_counts({t: v["count"] for t, v in tiers.items()}, {s: v["count"] for s, v in segments.items()})
+    volume = rake_volume(
+        counts, {t: v["volume_share"] for t, v in tiers.items()}, {s: v["volume_share"] for s, v in segments.items()}
+    )
 
     retailers = []
     for (tier, segment), n in counts.items():
         sizes = [rng.lognormvariate(0, config["size_spread_sigma"]) for _ in range(n)]
-        retailers += [{"tier": tier, "segment": segment, "volume_share": volume[tier, segment] * size / sum(sizes)}
-                      for size in sizes]
+        retailers += [
+            {"tier": tier, "segment": segment, "volume_share": volume[tier, segment] * size / sum(sizes)}
+            for size in sizes
+        ]
 
     stems = [compound(first, second) for first in STEM_FIRST for second in STEM_SECOND]
     if len(stems) < len(retailers):
@@ -112,8 +138,7 @@ def retailer_rows(profile: dict) -> list[dict]:
     # Codes follow the order in which retailers signed their contract.
     first_day = date(profile["company"]["founded"], 3, 1)
     last_day = date.fromisoformat(profile["generator"]["start_date"]) - timedelta(days=30)
-    starts = sorted(first_day + timedelta(days=rng.randrange((last_day - first_day).days + 1))
-                    for _ in retailers)
+    starts = sorted(first_day + timedelta(days=rng.randrange((last_day - first_day).days + 1)) for _ in retailers)
     rng.shuffle(retailers)
     for number, (retailer, start) in enumerate(zip(retailers, starts, strict=True), start=1):
         retailer["code"] = f"RET-{number:04d}"

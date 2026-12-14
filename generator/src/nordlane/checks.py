@@ -61,8 +61,9 @@ def story_parameters(profile: dict) -> tuple[dict, set[str]]:
     return params, skipped
 
 
-def evaluate(values: dict[str, float | None], limits: dict[str, dict], skipped: set[str] = frozenset()
-             ) -> list[tuple[str, float | None, str, bool]]:
+def evaluate(
+    values: dict[str, float | None], limits: dict[str, dict], skipped: set[str] = frozenset()
+) -> list[tuple[str, float | None, str, bool]]:
     """(name, value, limits as text, passed) for every limit. A check without a value
     fails, unless it is skipped."""
     results = []

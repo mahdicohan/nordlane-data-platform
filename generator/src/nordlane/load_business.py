@@ -16,16 +16,19 @@ from nordlane.retailers import retailer_rows
 
 
 def vehicle_type_rows(profile: dict) -> list[tuple]:
-    return [(code, v["capacity_parcels"], v["own_fleet"], v["zero_tailpipe"])
-            for code, v in profile["fleet"].items()]
+    return [(code, v["capacity_parcels"], v["own_fleet"], v["zero_tailpipe"]) for code, v in profile["fleet"].items()]
 
 
 def service_rows(profile: dict) -> list[tuple]:
     """(service_code, service_name, window_hours, requires_cold_chain, is_return, list_price)"""
-    rows = [(code, s["name"], s.get("window_hours"), s.get("cold_chain", False), False, s["list_price"])
-            for code, s in profile["services"]["outbound"].items()]
-    rows += [(f"return_{code}", s["name"], None, False, True, s["list_price"])
-             for code, s in profile["returns"]["services"].items()]
+    rows = [
+        (code, s["name"], s.get("window_hours"), s.get("cold_chain", False), False, s["list_price"])
+        for code, s in profile["services"]["outbound"].items()
+    ]
+    rows += [
+        (f"return_{code}", s["name"], None, False, True, s["list_price"])
+        for code, s in profile["returns"]["services"].items()
+    ]
     return rows
 
 

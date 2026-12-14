@@ -38,8 +38,14 @@ def zone_spacing_m(area_km2: float, lockers: int, factor: float, minimum_m: floa
     return max(minimum_m, factor * 1000 * math.sqrt(area_km2 / lockers))
 
 
-def select_sites(candidates: list[dict], k: int, min_spacing_m: float, rng: random.Random,
-                 taken: list[dict] | None = None, allow_fewer: bool = False) -> list[dict]:
+def select_sites(
+    candidates: list[dict],
+    k: int,
+    min_spacing_m: float,
+    rng: random.Random,
+    taken: list[dict] | None = None,
+    allow_fewer: bool = False,
+) -> list[dict]:
     """Pick k sites, preferring those with more residents around them, at least
     min_spacing_m from each other and from the sites already taken.
 
@@ -53,16 +59,24 @@ def select_sites(candidates: list[dict], k: int, min_spacing_m: float, rng: rand
     for site in keyed:
         if len(chosen) == k:
             break
-        if all(haversine_km(site["lon"], site["lat"], other["lon"], other["lat"]) * 1000 >= min_spacing_m
-               for other in taken + chosen):
+        if all(
+            haversine_km(site["lon"], site["lat"], other["lon"], other["lat"]) * 1000 >= min_spacing_m
+            for other in taken + chosen
+        ):
             chosen.append(site)
     if len(chosen) < k and not allow_fewer:
         raise ValueError(f"only {len(chosen)} of {k} sites fit with {min_spacing_m:.0f} m spacing")
     return chosen
 
 
-def select_sites_relaxing(candidates: list[dict], k: int, spacing_m: float, minimum_m: float,
-                          rng: random.Random, taken: list[dict] | None = None) -> tuple[list[dict], float]:
+def select_sites_relaxing(
+    candidates: list[dict],
+    k: int,
+    spacing_m: float,
+    minimum_m: float,
+    rng: random.Random,
+    taken: list[dict] | None = None,
+) -> tuple[list[dict], float]:
     """Like select_sites, but lowers the spacing by 10% at a time when the zone's sites
     do not fit, down to minimum_m. Returns the sites and the spacing that was used."""
     while True:

@@ -99,8 +99,11 @@ def load(lake: Lake, project: str, location: str, dataset: str) -> Counter:
             jobs.append((file, client.get_job(candidate, location=location)))
             continue
         job = client.load_table_from_file(
-            io.BytesIO(lake.read(file.key)), f"{project}.{dataset}.{file.table}",
-            job_id=candidate, job_config=load_config(file), location=location,
+            io.BytesIO(lake.read(file.key)),
+            f"{project}.{dataset}.{file.table}",
+            job_id=candidate,
+            job_config=load_config(file),
+            location=location,
         )
         jobs.append((file, job))
     for file, job in jobs:
@@ -114,8 +117,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=["localstack", "local"], required=True)
     parser.add_argument("--bucket", default="nordlane-lake")
-    parser.add_argument("--endpoint", default=os.environ.get("LAKE_ENDPOINT_URL"),
-                        help="S3 endpoint, for example http://127.0.0.1:14566 for LocalStack")
+    parser.add_argument(
+        "--endpoint",
+        default=os.environ.get("LAKE_ENDPOINT_URL"),
+        help="S3 endpoint, for example http://127.0.0.1:14566 for LocalStack",
+    )
     parser.add_argument("--lake-dir", type=Path, default=Path("data/lake"))
     parser.add_argument("--project", default=os.environ.get("GCP_PROJECT_ID"))
     parser.add_argument("--location", default=os.environ.get("BQ_LOCATION", "EU"))
@@ -127,8 +133,10 @@ def main() -> None:
     lake = S3Lake(args.bucket, args.endpoint) if args.backend == "localstack" else LocalLake(args.lake_dir)
     counts = load(lake, args.project, args.location, args.dataset)
     for table in sorted({table for table, _ in counts}):
-        print(f"{table:<18} loaded {counts[(table, 'loaded')]:>3} files, {counts[(table, 'rows')]:>11,} rows"
-              f"   skipped {counts[(table, 'skipped')]:>3} files")
+        print(
+            f"{table:<18} loaded {counts[(table, 'loaded')]:>3} files, {counts[(table, 'rows')]:>11,} rows"
+            f"   skipped {counts[(table, 'skipped')]:>3} files"
+        )
 
 
 if __name__ == "__main__":

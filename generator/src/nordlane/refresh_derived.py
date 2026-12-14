@@ -43,14 +43,16 @@ def write_csv(path: Path, header: list[str], rows: list[list]) -> None:
 
 def refresh_weather(spec: dict, start_date: str, end_date: str, timezone: str) -> int:
     location = spec["location"]
-    query = urllib.parse.urlencode({
-        "latitude": location["lat"],
-        "longitude": location["lon"],
-        "start_date": start_date,
-        "end_date": end_date,
-        "daily": ",".join(WEATHER_FIELDS),
-        "timezone": timezone,
-    })
+    query = urllib.parse.urlencode(
+        {
+            "latitude": location["lat"],
+            "longitude": location["lon"],
+            "start_date": start_date,
+            "end_date": end_date,
+            "daily": ",".join(WEATHER_FIELDS),
+            "timezone": timezone,
+        }
+    )
     data = json.loads(fetch(f"{spec['url']}?{query}"))["daily"]
     rows = []
     for i, day in enumerate(data["time"]):

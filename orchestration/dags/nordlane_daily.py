@@ -70,8 +70,10 @@ def nordlane_daily():
     @task.bash
     def load_to_bigquery() -> str:
         """Load new lake files into nordlane_raw; files loaded before are skipped."""
-        return (f"{TOOLS_BIN}/nordlane-load-bigquery --backend localstack"
-                ' --bucket "$LAKE_BUCKET" --endpoint "$AWS_ENDPOINT_URL"')
+        return (
+            f"{TOOLS_BIN}/nordlane-load-bigquery --backend localstack"
+            ' --bucket "$LAKE_BUCKET" --endpoint "$AWS_ENDPOINT_URL"'
+        )
 
     dbt_bigquery = DbtTaskGroup(
         group_id="dbt_bigquery",

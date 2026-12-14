@@ -34,10 +34,16 @@ def _split_tours(parcels: dict[str, int], available: int, target: int) -> dict[s
     return {z: 1 + extra[z] for z in need}
 
 
-def plan_wave(wave: str, parcels: dict[str, int], zone_hub: dict[str, str], fleet: dict,
-              on_duty: dict[tuple[str, str], int], partners_left: int,
-              own_tour_caps: dict[str, int] | None = None,
-              no_partner_zones: set[str] | None = None) -> tuple[list[ZoneTours], int]:
+def plan_wave(
+    wave: str,
+    parcels: dict[str, int],
+    zone_hub: dict[str, str],
+    fleet: dict,
+    on_duty: dict[tuple[str, str], int],
+    partners_left: int,
+    own_tour_caps: dict[str, int] | None = None,
+    no_partner_zones: set[str] | None = None,
+) -> tuple[list[ZoneTours], int]:
     """Tours for one wave. parcels: parcels per zone; zone_hub: home terminal per zone;
     on_duty: couriers per (hub, wave); own_tour_caps and no_partner_zones apply planning
     rules to single zones (the Black Friday story). Returns the tours and partner tours used."""
@@ -92,6 +98,10 @@ def plan_wave(wave: str, parcels: dict[str, int], zone_hub: dict[str, str], flee
 
     # Whatever is still left stays on the zone's own van tours: overloaded routes.
     if any(overflow.values()):
-        plan = [ZoneTours(t.zone_code, t.vehicle_type, t.tours, t.parcels + overflow.get(t.zone_code, 0))
-                if t.vehicle_type == "electric_van" else t for t in plan]
+        plan = [
+            ZoneTours(t.zone_code, t.vehicle_type, t.tours, t.parcels + overflow.get(t.zone_code, 0))
+            if t.vehicle_type == "electric_van"
+            else t
+            for t in plan
+        ]
     return plan, used

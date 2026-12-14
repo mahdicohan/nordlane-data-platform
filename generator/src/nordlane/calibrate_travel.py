@@ -54,7 +54,7 @@ def wait_for_osrm(base_url: str, timeout_s: int = 90) -> None:
             with urllib.request.urlopen(probe, timeout=5) as response:
                 if json.loads(response.read()).get("code") == "Ok":
                     return
-        except (urllib.error.URLError, ConnectionError, TimeoutError):
+        except urllib.error.URLError, ConnectionError, TimeoutError:
             pass
         if time.monotonic() > deadline:
             raise RuntimeError(f"OSRM did not answer at {base_url} within {timeout_s} s")
@@ -67,8 +67,10 @@ def osrm_table(base_url: str, points: list[tuple[float, float]], n_hubs: int) ->
     coords = ";".join(f"{lon:.6f},{lat:.6f}" for lon, lat in points)
     sources = ";".join(str(i) for i in range(len(points)))
     destinations = ";".join(str(i) for i in range(n_hubs, len(points)))
-    url = (f"{base_url}/table/v1/driving/{coords}"
-           f"?sources={sources}&destinations={destinations}&annotations=duration,distance")
+    url = (
+        f"{base_url}/table/v1/driving/{coords}"
+        f"?sources={sources}&destinations={destinations}&annotations=duration,distance"
+    )
     with urllib.request.urlopen(url, timeout=120) as response:
         data = json.loads(response.read())
     if data.get("code") != "Ok":
@@ -141,21 +143,43 @@ def main() -> None:
         sample = weighted_sample(cells_by_zone[zone_code], SAMPLE_CELLS, rng)
         result = calibrate_zone(args.osrm, hubs, sample)
         minutes = result["hub_minutes"]
-        rows.append([zone_code, home_hub, len(sample), result["pairs"], result["detour_factor"],
-                     result["road_speed_kmh"], minutes[home_hub]])
-        print(f"{zone_code}: detour {result['detour_factor']}, {result['road_speed_kmh']} km/h, "
-              f"minutes from hubs {minutes}")
+        rows.append(
+            [
+                zone_code,
+                home_hub,
+                len(sample),
+                result["pairs"],
+                result["detour_factor"],
+                result["road_speed_kmh"],
+                minutes[home_hub],
+            ]
+        )
+        print(
+            f"{zone_code}: detour {result['detour_factor']}, {result['road_speed_kmh']} km/h, "
+            f"minutes from hubs {minutes}"
+        )
         # The home hub comes from the config; flag it if another terminal is clearly closer.
         nearest = min(terminals, key=minutes.get)
         if nearest != home_hub and minutes[nearest] < 0.8 * minutes[home_hub]:
-            print(f"  check home hub: {nearest} ({minutes[nearest]} min) is closer than "
-                  f"{home_hub} ({minutes[home_hub]} min)")
+            print(
+                f"  check home hub: {nearest} ({minutes[nearest]} min) is closer than "
+                f"{home_hub} ({minutes[home_hub]} min)"
+            )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(["zone_code", "home_hub_code", "sample_cells", "pairs",
-                         "detour_factor", "road_speed_kmh", "hub_to_zone_minutes"])
+        writer.writerow(
+            [
+                "zone_code",
+                "home_hub_code",
+                "sample_cells",
+                "pairs",
+                "detour_factor",
+                "road_speed_kmh",
+                "hub_to_zone_minutes",
+            ]
+        )
         writer.writerows(rows)
 
 

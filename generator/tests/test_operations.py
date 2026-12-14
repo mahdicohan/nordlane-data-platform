@@ -26,10 +26,16 @@ def profile() -> dict:
 THRESHOLDS = {"rain_mm": 2.0, "snow_cm": 0.5, "heavy_snow_cm": 5.0}
 
 
-@pytest.mark.parametrize(("rain", "snow", "expected"), [
-    (0.0, 0.0, "dry"), (1.9, 0.0, "dry"), (2.0, 0.0, "rain"),
-    (0.3, 0.5, "snow"), (0.3, 6.2, "heavy_snow"),
-])
+@pytest.mark.parametrize(
+    ("rain", "snow", "expected"),
+    [
+        (0.0, 0.0, "dry"),
+        (1.9, 0.0, "dry"),
+        (2.0, 0.0, "rain"),
+        (0.3, 0.5, "snow"),
+        (0.3, 6.2, "heavy_snow"),
+    ],
+)
 def test_weather_class(rain, snow, expected):
     assert weather_class(rain, snow, THRESHOLDS) == expected
 
@@ -42,8 +48,8 @@ def test_real_weather_has_the_january_heavy_snow_day(profile):
 
 def test_evenings_turn_dark_after_the_clocks_change(profile):
     conditions = {row[0]: row for row in day_conditions(WEATHER, profile)}
-    assert conditions[date(2025, 9, 15)][4] is False   # sunset about 18:08
-    assert conditions[date(2025, 11, 28)][4] is True   # sunset about 14:59
+    assert conditions[date(2025, 9, 15)][4] is False  # sunset about 18:08
+    assert conditions[date(2025, 11, 28)][4] is True  # sunset about 14:59
 
 
 def test_every_window_day_has_a_condition(profile):
@@ -67,13 +73,12 @@ def test_failure_reasons_add_up_and_mark_returns(profile):
 
 def test_operating_days_skip_closed_days():
     plan = {date(2025, 12, 23): 10, date(2025, 12, 24): 0, date(2025, 12, 25): 0, date(2025, 12, 27): 5}
-    assert operating_days(plan) == [(date(2025, 12, 23), date(2025, 12, 27)),
-                                    (date(2025, 12, 27), date(2025, 12, 28))]
+    assert operating_days(plan) == [(date(2025, 12, 23), date(2025, 12, 27)), (date(2025, 12, 27), date(2025, 12, 28))]
 
 
 def test_story_caps_the_zone_only_on_its_date(profile):
     story = profile["stories"]["black_friday_zone_overload"]
     caps, no_partners = story_rules(profile, date.fromisoformat(story["date"]), {"evening": 25, "day": 8})
-    assert caps == {"evening": 30, "day": 10}   # +20%, rounded up
+    assert caps == {"evening": 30, "day": 10}  # +20%, rounded up
     assert no_partners == ({story["zone_code"]} if not story["partner_vans"] else set())
     assert story_rules(profile, date(2025, 11, 21), {"evening": 25}) == ({}, set())

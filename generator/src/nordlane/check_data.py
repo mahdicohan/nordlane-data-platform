@@ -42,8 +42,9 @@ def main() -> None:
         cur.execute((SQL_DIR / "check_stories.sql").read_text(encoding="utf-8"), story_params)
         stories = dict(cur.fetchall())
 
-    kpis_ok = report(f"normal-day KPIs, weekdays {period[0]} to {period[1]}:",
-                     evaluate(kpis, profile["kpi_sanity_ranges"]), set())
+    kpis_ok = report(
+        f"normal-day KPIs, weekdays {period[0]} to {period[1]}:", evaluate(kpis, profile["kpi_sanity_ranges"]), set()
+    )
     stories_ok = report("stories:", evaluate(stories, profile["story_checks"], skipped), skipped)
     if not (kpis_ok and stories_ok):
         sys.exit("data checks failed")

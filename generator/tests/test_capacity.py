@@ -4,7 +4,7 @@ import pytest
 import yaml
 
 from nordlane.capacity import plan_wave
-from nordlane.fleet import couriers_on_duty, courier_rows, vehicle_rows
+from nordlane.fleet import courier_rows, couriers_on_duty, vehicle_rows
 from nordlane.load_reference import zone_area_rows
 from nordlane.lockers import largest_remainder
 
@@ -30,8 +30,15 @@ def zones(profile) -> tuple[dict[str, int], dict[str, str]]:
 def evening(profile, zones, total: int, **rules):
     residents, hubs = zones
     parcels = largest_remainder(residents, total)
-    plan, partners = plan_wave("evening", parcels, hubs, profile["fleet"], couriers_on_duty(profile),
-                               profile["fleet"]["partner_van"]["max_per_day"], **rules)
+    plan, partners = plan_wave(
+        "evening",
+        parcels,
+        hubs,
+        profile["fleet"],
+        couriers_on_duty(profile),
+        profile["fleet"]["partner_van"]["max_per_day"],
+        **rules,
+    )
     return parcels, plan, partners
 
 
@@ -47,8 +54,7 @@ def test_a_normal_monday_needs_no_partner_vans(profile, zones):
     # About 70% of a normal October Monday (20,700 parcels) is delivered in the evening.
     _, plan, partners = evening(profile, zones, 14_500)
     assert partners == 0
-    assert all(t.parcels <= t.tours * profile["fleet"][t.vehicle_type]["max_parcels_per_tour"]["evening"]
-               for t in plan)
+    assert all(t.parcels <= t.tours * profile["fleet"][t.vehicle_type]["max_parcels_per_tour"]["evening"] for t in plan)
 
 
 def test_black_friday_uses_overtime_and_partner_vans(profile, zones):
@@ -73,8 +79,9 @@ def test_capped_zone_without_partners_gets_overloaded_routes(profile, zones):
 
 def test_partner_limit_is_respected(profile, zones):
     residents, hubs = zones
-    plan, partners = plan_wave("evening", largest_remainder(residents, 30_000), hubs, profile["fleet"],
-                               couriers_on_duty(profile), 5)
+    plan, partners = plan_wave(
+        "evening", largest_remainder(residents, 30_000), hubs, profile["fleet"], couriers_on_duty(profile), 5
+    )
     assert partners == 5
 
 

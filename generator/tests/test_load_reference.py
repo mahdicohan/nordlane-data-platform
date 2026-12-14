@@ -23,8 +23,13 @@ def service_area() -> dict:
         "zones": {
             "definitions": [
                 {"code": "STO-01", "name": "Norr", "home_hub": "HUB-N", "districts": ["Norr"]},
-                {"code": "STO-02", "name": "Söder", "home_hub": "HUB-S",
-                 "districts": ["Söder"], "municipalities": ["0184"]},
+                {
+                    "code": "STO-02",
+                    "name": "Söder",
+                    "home_hub": "HUB-S",
+                    "districts": ["Söder"],
+                    "municipalities": ["0184"],
+                },
             ]
         },
     }

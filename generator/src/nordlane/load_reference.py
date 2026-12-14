@@ -27,8 +27,7 @@ def zone_area_rows(service_area: dict) -> list[tuple]:
             raise ValueError(f"zone {zone['code']} uses unknown districts: {sorted(unknown)}")
         unknown = set(zone.get("municipalities", [])) - municipality_codes
         if unknown:
-            raise ValueError(f"zone {zone['code']} uses municipalities outside the service area: "
-                             f"{sorted(unknown)}")
+            raise ValueError(f"zone {zone['code']} uses municipalities outside the service area: {sorted(unknown)}")
         members = [("district", source_names[name]) for name in zone.get("districts", [])]
         members += [("municipality", code) for code in zone.get("municipalities", [])]
         if not members:
@@ -38,8 +37,17 @@ def zone_area_rows(service_area: dict) -> list[tuple]:
             if (area_type, area_key) in assigned:
                 raise ValueError(f"{area_type} {area_key} is assigned to more than one zone")
             assigned.add((area_type, area_key))
-            rows.append((area_type, area_key, zone["code"], zone["name"], order, zone["home_hub"],
-                         population[(area_type, area_key)]))
+            rows.append(
+                (
+                    area_type,
+                    area_key,
+                    zone["code"],
+                    zone["name"],
+                    order,
+                    zone["home_hub"],
+                    population[(area_type, area_key)],
+                )
+            )
 
     used_districts = {key for kind, key, *_ in rows if kind == "district"}
     missing = set(source_names.values()) - used_districts

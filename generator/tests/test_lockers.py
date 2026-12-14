@@ -19,8 +19,7 @@ METRES_PER_DEGREE_LAT = 111_195
 
 def column_of_sites(n: int, step_m: float, weight: float = 1.0, lon: float = 18.0) -> list[dict]:
     """Sites on a north-south line, step_m apart."""
-    return [{"lat": 59.3 + i * step_m / METRES_PER_DEGREE_LAT, "lon": lon, "weight": weight, "id": i}
-            for i in range(n)]
+    return [{"lat": 59.3 + i * step_m / METRES_PER_DEGREE_LAT, "lon": lon, "weight": weight, "id": i} for i in range(n)]
 
 
 def distance_m(a: dict, b: dict) -> float:

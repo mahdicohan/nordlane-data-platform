@@ -52,8 +52,10 @@ def main() -> None:
 
         # Start from the generated parcels: no tours, no attempts, original lockers. Returns
         # and events describe the old simulation, so they go too.
-        cur.execute("TRUNCATE ops.tour, ops.stop, ops.delivery_attempt, ops.parcel_return, ops.parcel_event "
-                    "RESTART IDENTITY CASCADE")
+        cur.execute(
+            "TRUNCATE ops.tour, ops.stop, ops.delivery_attempt, ops.parcel_return, ops.parcel_event "
+            "RESTART IDENTITY CASCADE"
+        )
         cur.execute("""
             UPDATE ops.parcel AS p
             SET status = 'booked', delivered_at = NULL, collected_at = NULL,
@@ -61,15 +63,24 @@ def main() -> None:
                     SELECT l.locker_id FROM ref.locker AS l JOIN ops.recipient AS r ON r.recipient_id = p.recipient_id
                     ORDER BY l.geom <-> r.geom LIMIT 1) END
         """)
-        for table in ("delivery_parameter", "zone_travel", "day_condition", "failure_reason",
-                      "sim_day", "attempt_queue", "day_plan"):
+        for table in (
+            "delivery_parameter",
+            "zone_travel",
+            "day_condition",
+            "failure_reason",
+            "sim_day",
+            "attempt_queue",
+            "day_plan",
+        ):
             cur.execute(f"DELETE FROM gen.{table}")
-        cur.execute(f"INSERT INTO gen.delivery_parameter ({', '.join(params)}) "
-                    f"VALUES ({', '.join(['%s'] * len(params))})", list(params.values()))
-        cur.executemany("INSERT INTO gen.zone_travel VALUES (%s, %s, %s)",
-                        [(zone_id[z], d, s) for z, d, s in travel])
-        cur.executemany("INSERT INTO gen.day_condition VALUES (%s, %s, %s, %s, %s)",
-                        day_conditions(args.weather, profile))
+        cur.execute(
+            f"INSERT INTO gen.delivery_parameter ({', '.join(params)}) VALUES ({', '.join(['%s'] * len(params))})",
+            list(params.values()),
+        )
+        cur.executemany("INSERT INTO gen.zone_travel VALUES (%s, %s, %s)", [(zone_id[z], d, s) for z, d, s in travel])
+        cur.executemany(
+            "INSERT INTO gen.day_condition VALUES (%s, %s, %s, %s, %s)", day_conditions(args.weather, profile)
+        )
         cur.executemany("INSERT INTO gen.failure_reason VALUES (%s, %s, %s)", failure_reasons(profile))
         cur.execute("""
             INSERT INTO gen.attempt_queue (parcel_id, due_date, attempt_number, target, locker_id)
@@ -93,10 +104,13 @@ def main() -> None:
 
             caps_by_wave, no_partners = {}, set()
             if day == date.fromisoformat(story["date"]):
-                cur.execute("""
+                cur.execute(
+                    """
                     SELECT wave, count(*) FROM ops.tour
                     WHERE tour_date = %s AND zone_id = %s AND vehicle_code IS NOT NULL GROUP BY wave
-                """, (day - timedelta(days=7), zone_id[story["zone_code"]]))
+                """,
+                    (day - timedelta(days=7), zone_id[story["zone_code"]]),
+                )
                 caps_by_wave, no_partners = story_rules(profile, day, dict(cur.fetchall()))
 
             partners_left = fleet["partner_van"]["max_per_day"]
@@ -106,8 +120,16 @@ def main() -> None:
                 if wave not in due:
                     continue
                 caps = {story["zone_code"]: caps_by_wave[wave]} if wave in caps_by_wave else {}
-                plan, used = plan_wave(wave, due[wave], zone_hub, fleet, on_duty, partners_left,
-                                       own_tour_caps=caps, no_partner_zones=no_partners)
+                plan, used = plan_wave(
+                    wave,
+                    due[wave],
+                    zone_hub,
+                    fleet,
+                    on_duty,
+                    partners_left,
+                    own_tour_caps=caps,
+                    no_partner_zones=no_partners,
+                )
                 partners_left -= used
                 plan_rows += [(wave, zone_id[t.zone_code], t.vehicle_type, t.tours, t.parcels) for t in plan]
 
@@ -117,8 +139,9 @@ def main() -> None:
             conn.commit()
             if number % 10 == 0 or number == len(days):
                 # The tables grow from empty; fresh statistics keep the query plans good.
-                cur.execute("ANALYZE ops.tour; ANALYZE ops.stop; ANALYZE ops.delivery_attempt; "
-                            "ANALYZE gen.attempt_queue")
+                cur.execute(
+                    "ANALYZE ops.tour; ANALYZE ops.stop; ANALYZE ops.delivery_attempt; ANALYZE gen.attempt_queue"
+                )
                 conn.commit()
                 print(f"{number}/{len(days)} days, {day}, {time.monotonic() - started:.0f} s")
 
