@@ -28,6 +28,8 @@ repos:
     rev: v2.15.0
     hooks:
       - id: hadolint-docker
+        # The hook matches every file named Dockerfile*, also Dockerfile.dockerignore.
+        exclude: \.dockerignore$
 
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.4.0
