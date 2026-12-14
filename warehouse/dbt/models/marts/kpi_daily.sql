@@ -43,12 +43,16 @@ tours as (
         sum(t.tour_cost_sek) as tour_cost_sek,
         -- Courier productivity is measured on evening home routes; day tours mostly fill
         -- lockers, with few stops and long drives.
-        sum(case when t.wave = 'evening' and t.vehicle_type_code = 'electric_van' then t.stops else 0 end) as evening_van_stops,
-        sum(case when t.wave = 'evening' and t.vehicle_type_code = 'electric_van' then t.route_hours else 0 end) as evening_van_route_hours,
-        sum(case when t.wave = 'evening' and t.vehicle_type_code = 'cargo_bike' then t.stops else 0 end) as evening_bike_stops,
-        sum(case when t.wave = 'evening' and t.vehicle_type_code = 'cargo_bike' then t.route_hours else 0 end) as evening_bike_route_hours
+        sum(case when t.wave = 'evening' and t.vehicle_type_code = 'electric_van' then t.stops else 0 end)
+            as evening_van_stops,
+        sum(case when t.wave = 'evening' and t.vehicle_type_code = 'electric_van' then t.route_hours else 0 end)
+            as evening_van_route_hours,
+        sum(case when t.wave = 'evening' and t.vehicle_type_code = 'cargo_bike' then t.stops else 0 end)
+            as evening_bike_stops,
+        sum(case when t.wave = 'evening' and t.vehicle_type_code = 'cargo_bike' then t.route_hours else 0 end)
+            as evening_bike_route_hours
     from {{ ref('fct_tour') }} as t
-    inner join {{ ref('dim_vehicle_type') }} as v on v.vehicle_type_code = t.vehicle_type_code
+    inner join {{ ref('dim_vehicle_type') }} as v on t.vehicle_type_code = v.vehicle_type_code
     group by t.date_key, t.zone_id
 )
 
@@ -78,5 +82,5 @@ select
     coalesce(t.evening_bike_stops, 0) as evening_bike_stops,
     coalesce(t.evening_bike_route_hours, 0) as evening_bike_route_hours
 from parcels as p
-full outer join tours as t on t.date_key = p.date_key and t.zone_id = p.zone_id
+full outer join tours as t on p.date_key = t.date_key and p.zone_id = t.zone_id
 cross join handling as h

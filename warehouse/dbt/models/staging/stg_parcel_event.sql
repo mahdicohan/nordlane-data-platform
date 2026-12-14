@@ -19,6 +19,7 @@ select
     source,
     device_sequence,
     h3_cell,
-    -- Arrived more than an hour after it happened (device offline).
-    {{ dbt.datediff(utc_timestamp('event_time'), utc_timestamp('ingested_at'), 'second') }} > 3600 as is_late
+    -- Arrived more than an hour after it happened (device offline). The macro renders
+    -- one long expression, so the line checks look at the rendered SQL, not this line.
+    {{ dbt.datediff(utc_timestamp('event_time'), utc_timestamp('ingested_at'), 'second') }} > 3600 as is_late -- noqa: LT01,LT05
 from deduplicated

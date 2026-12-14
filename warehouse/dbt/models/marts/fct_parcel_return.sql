@@ -13,4 +13,4 @@ select
     r.collected_at,
     r.returned_to_retailer_at
 from {{ ref('stg_parcel_return') }} as r
-inner join {{ ref('stg_parcel') }} as p on p.parcel_id = r.parcel_id
+inner join {{ ref('stg_parcel') }} as p on r.parcel_id = p.parcel_id

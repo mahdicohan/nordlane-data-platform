@@ -16,4 +16,4 @@ select
     s.departed_at,
     abs({{ dbt.datediff('s.planned_arrival', 's.arrived_at', 'second') }}) / 60.0 as eta_error_minutes
 from {{ ref('stg_stop') }} as s
-inner join {{ ref('stg_tour') }} as t on t.tour_id = s.tour_id
+inner join {{ ref('stg_tour') }} as t on s.tour_id = t.tour_id

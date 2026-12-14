@@ -11,6 +11,14 @@ dependencies = [
     "duckdb>=1.5.6,<1.6",
 ]
 
+[dependency-groups]
+# SQL linter with the dbt templater: it renders refs and macros (also adapter.dispatch)
+# the way dbt does, so the SQL that is checked is the SQL that runs (task lint:sql).
+dev = [
+    "sqlfluff>=4.5.0,<5",
+    "sqlfluff-templater-dbt>=4.5.0,<5",
+]
+
 [tool.uv]
 required-version = "==0.13.10"
 package = false

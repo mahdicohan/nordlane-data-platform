@@ -17,5 +17,5 @@ select
     a.failure_reason,
     s.recipient_id is not null as is_home_attempt
 from {{ ref('stg_delivery_attempt') }} as a
-inner join {{ ref('stg_stop') }} as s on s.stop_id = a.stop_id
-inner join {{ ref('stg_tour') }} as t on t.tour_id = s.tour_id
+inner join {{ ref('stg_stop') }} as s on a.stop_id = s.stop_id
+inner join {{ ref('stg_tour') }} as t on s.tour_id = t.tour_id
