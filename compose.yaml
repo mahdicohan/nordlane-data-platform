@@ -228,6 +228,48 @@ services:
       start_period: 60s
     mem_limit: 1g
 
+  # Dashboards on the DuckDB warehouse (offline path). Metabase opens only the copy that
+  # the DAG publishes after each run (publish_duckdb), never the file dbt writes: a DuckDB
+  # file has one writer or many readers, so an open dashboard would block the next run.
+  metabase:
+    profiles: [bi]
+    build:
+      context: infra/metabase
+    image: nordlane-metabase:0.64.6.1-local
+    environment:
+      # Metabase keeps its questions and dashboards in its own database on the existing
+      # PostgreSQL server; the default embedded H2 file is meant for trials only.
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: postgres
+      MB_DB_PORT: "5432"
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: nordlane_metabase
+      MB_DB_PASS: ${METABASE_DB_PASSWORD:-}
+      # Encrypts the connection details that Metabase stores in its database.
+      MB_ENCRYPTION_SECRET_KEY: ${METABASE_ENCRYPTION_KEY:-}
+      MB_REPORT_TIMEZONE: Europe/Stockholm
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "false"
+      JAVA_TOOL_OPTIONS: -Xmx1g
+    ports:
+      - "127.0.0.1:${METABASE_HOST_PORT:-13000}:3000"
+    volumes:
+      - airflow_duckdb:/data/duckdb:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      # The first start migrates Metabase's database, which takes a few minutes.
+      start_period: 180s
+    # The Java heap is capped at 1 GB; the rest is for the JVM itself and for DuckDB,
+    # which runs inside the Metabase process and allocates outside the heap.
+    mem_limit: 2g
+    restart: unless-stopped
+
 volumes:
   pgdata:
   export_node_modules:

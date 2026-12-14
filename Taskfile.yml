@@ -12,6 +12,7 @@ vars:
   OSRM: docker compose --profile routing run --rm --no-deps osrm
   LOCALSTACK: docker compose --profile lake
   AIRFLOW: docker compose --profile core --profile orchestration
+  METABASE: docker compose --profile core --profile bi
   NODE: docker compose --profile tools run --rm --no-deps node
   LAKE_BUCKET: nordlane-lake
   # localstack: S3 and Lambda in LocalStack (needs LOCALSTACK_AUTH_TOKEN). local: the
@@ -223,9 +224,11 @@ tasks:
         msg: "Set EXPORT_DB_PASSWORD in .env."
       - sh: test -n "{{.AIRFLOW_DB_PASSWORD}}"
         msg: "Set AIRFLOW_DB_PASSWORD in .env."
+      - sh: test -n "{{.METABASE_DB_PASSWORD}}"
+        msg: "Set METABASE_DB_PASSWORD in .env."
     cmds:
       # Passwords go in as environment variables, never on the command line: Task prints commands.
-      - '{{.COMPOSE}} exec -T -e EXPORT_DB_PASSWORD -e AIRFLOW_DB_PASSWORD postgres psql -X -q -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < db/logins.sql'
+      - '{{.COMPOSE}} exec -T -e EXPORT_DB_PASSWORD -e AIRFLOW_DB_PASSWORD -e METABASE_DB_PASSWORD postgres psql -X -q -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < db/logins.sql'
 
   export:install:
     desc: Install the export service's Node packages from package-lock.json
@@ -333,6 +336,20 @@ tasks:
     desc: Stop Airflow (keeps its database, logs and DuckDB file)
     cmds:
       - '{{.AIRFLOW}} stop airflow-api-server airflow-scheduler airflow-dag-processor'
+
+  bi:up:
+    desc: Build and start Metabase on the published DuckDB file; UI on http://localhost:13000
+    deps: [env:check]
+    preconditions:
+      - sh: test -n "$METABASE_DB_PASSWORD" && test -n "$METABASE_ENCRYPTION_KEY"
+        msg: "Set METABASE_DB_PASSWORD and METABASE_ENCRYPTION_KEY in .env, then run task db:logins."
+    cmds:
+      - '{{.METABASE}} up -d --build --wait metabase'
+
+  bi:down:
+    desc: Stop Metabase (keeps its questions and dashboards)
+    cmds:
+      - '{{.METABASE}} stop metabase'
 
   dbt:build:
     desc: "Run and test the dbt models (DuckDB from the lake; TARGET=bigquery for BigQuery)"
