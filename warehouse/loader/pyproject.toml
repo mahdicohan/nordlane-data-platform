@@ -1,7 +1,7 @@
 [project]
 name = "nordlane-loader"
 version = "0.1.0"
-description = "Loads the Parquet files of the Nordlane data lake into BigQuery"
+description = "Lake and BigQuery tools: trigger the lake export, check BigQuery, load lake files into BigQuery"
 requires-python = ">=3.14,<3.15"
 dependencies = [
     "boto3>=1.44,<2",
@@ -10,6 +10,8 @@ dependencies = [
 
 [project.scripts]
 nordlane-load-bigquery = "nordlane_loader.load_bigquery:main"
+nordlane-export-lake = "nordlane_loader.export_lake:main"
+nordlane-check-bigquery = "nordlane_loader.check_bigquery:main"
 
 [dependency-groups]
 dev = [
