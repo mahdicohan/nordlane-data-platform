@@ -28,18 +28,31 @@ function fakeDb(rows: { updated_at: string; parcel_id: string }[]): Db & { calls
       calls.push(params);
       sql.push(text);
       const limit = Number(/LIMIT (\d+)/.exec(text)?.[1] ?? rows.length);
-      const after = params.length === 2
-        ? rows.filter((r) => r.updated_at > String(params[0]) || (r.updated_at === params[0] && Number(r.parcel_id) > Number(params[1])))
-        : rows;
+      const after =
+        params.length === 2
+          ? rows.filter(
+              (r) =>
+                r.updated_at > String(params[0]) ||
+                (r.updated_at === params[0] && Number(r.parcel_id) > Number(params[1])),
+            )
+          : rows;
       return {
-        fields: [{ name: "updated_at", dataTypeID: 1184 }, { name: "parcel_id", dataTypeID: 20 }],
+        fields: [
+          { name: "updated_at", dataTypeID: 1184 },
+          { name: "parcel_id", dataTypeID: 20 },
+        ],
         rows: after.slice(0, limit),
       };
     },
   };
 }
 
-const parcel: TableSpec = { name: "parcel", mode: "incremental", keys: ["updated_at", "parcel_id"], settleColumn: "updated_at" };
+const parcel: TableSpec = {
+  name: "parcel",
+  mode: "incremental",
+  keys: ["updated_at", "parcel_id"],
+  settleColumn: "updated_at",
+};
 const rows = [1, 2, 3, 4, 5].map((id) => ({ updated_at: "2025-11-28 10:00:00.000001+00", parcel_id: String(id) }));
 
 test("an incremental export continues from the saved position", async () => {
