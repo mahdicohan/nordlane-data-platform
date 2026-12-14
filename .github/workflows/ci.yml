@@ -79,6 +79,29 @@ jobs:
           task export:test
           task export:build
 
+  airflow:
+    name: Airflow DAG check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install Task (pinned, checksum verified)
+        run: |
+          cd "$RUNNER_TEMP"
+          base="https://github.com/go-task/task/releases/download/v${TASK_VERSION}"
+          curl -fsSLO "${base}/task_linux_amd64.tar.gz"
+          curl -fsSLO "${base}/task_checksums.txt"
+          grep " task_linux_amd64.tar.gz$" task_checksums.txt | sha256sum --check
+          tar -xzf task_linux_amd64.tar.gz task
+          sudo install task /usr/local/bin/task
+          task --version
+
+      # Builds the image and imports every DAG, including Cosmos rendering the dbt
+      # project into tasks. No database, LocalStack or Google needed.
+      - name: Build the Airflow image and check the DAGs
+        run: task airflow:check
+
   database:
     name: Database image smoke test
     runs-on: ubuntu-24.04
