@@ -1,5 +1,51 @@
 name: nordlane
 
+x-airflow: &airflow
+  profiles: [orchestration]
+  build:
+    context: .
+    dockerfile: infra/airflow/Dockerfile
+  image: nordlane-airflow:3.4.1-local
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    # At most 4 tasks at once: each dbt task is its own process of about 300 MB, and
+    # they run inside the scheduler container (2 GB).
+    AIRFLOW__CORE__PARALLELISM: "4"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    # Building the Cosmos task groups takes a few seconds on a laptop; the default is 30 s.
+    AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: "120"
+    # Every component must use the same secret, or tasks cannot report back.
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:-}
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://nordlane_airflow:${AIRFLOW_DB_PASSWORD:-}@postgres:5432/airflow
+    # Local only (port bound to 127.0.0.1): no login. A shared setup would use an
+    # identity provider through an auth manager instead.
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    # The pipeline's own settings.
+    AWS_ENDPOINT_URL: http://localstack:4566
+    LAKE_BUCKET: nordlane-lake
+    LAKE_URI: s3://nordlane-lake
+    LAKE_S3_ENDPOINT: localstack:4566
+    DUCKDB_PATH: /opt/nordlane/duckdb/nordlane.duckdb
+    GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
+    BQ_LOCATION: ${BQ_LOCATION:-EU}
+    DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+  volumes:
+    - ./orchestration/dags:/opt/airflow/dags:ro
+    - airflow_logs:/opt/airflow/logs
+    - airflow_duckdb:/opt/nordlane/duckdb
+    # Read-only gcloud sign-in (Application Default Credentials), no key files.
+    - ${GCLOUD_CONFIG_DIR:-./infra/airflow/no-gcloud}:/home/airflow/.config/gcloud:ro
+  depends_on:
+    postgres:
+      condition: service_healthy
+    airflow-init:
+      condition: service_completed_successfully
+  mem_limit: 1g
+  restart: unless-stopped
+
 services:
   postgres:
     profiles: [core]
@@ -135,6 +181,55 @@ services:
       - ./data/lake:/lake
     mem_limit: 2g
 
+  # --- Orchestration: Airflow 3 (ADR-0014) ---
+  # One image, three long-running components and a one-off init. LocalExecutor: tasks run
+  # as processes of the scheduler, so no Redis or Celery workers are needed.
+  airflow-init:
+    <<: *airflow
+    command: ["bash", "-c", "airflow db migrate && airflow pools set duckdb 1 'DuckDB allows one writer per file'"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  airflow-api-server:
+    <<: *airflow
+    command: ["api-server"]
+    ports:
+      - "127.0.0.1:${AIRFLOW_HOST_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    mem_limit: 1g
+
+  airflow-scheduler:
+    <<: *airflow
+    command: ["scheduler"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8974/health"]
+      interval: 30s
+      timeout: 20s
+      retries: 10
+      start_period: 60s
+    # dbt runs inside the scheduler (LocalExecutor), so it gets the most memory.
+    mem_limit: 2g
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: ["dag-processor"]
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type DagProcessorJob --hostname \"$${HOSTNAME}\""]
+      interval: 30s
+      timeout: 20s
+      retries: 10
+      start_period: 60s
+    mem_limit: 1g
+
 volumes:
   pgdata:
   export_node_modules:
+  airflow_logs:
+  airflow_duckdb:

@@ -1,0 +1,15 @@
+# The build context is the repository root, but the image needs only these files.
+# Everything else (data/lake, geo/raw, DuckDB files) stays out of the build.
+*
+!warehouse/dbt/pyproject.toml
+!warehouse/dbt/uv.lock
+!warehouse/loader/pyproject.toml
+!warehouse/loader/uv.lock
+!warehouse/loader/src/
+!warehouse/dbt/dbt_project.yml
+!warehouse/dbt/profiles.yml
+!warehouse/dbt/macros/
+!warehouse/dbt/models/
+!warehouse/dbt/seeds/
+!warehouse/dbt/tests/
+**/__pycache__

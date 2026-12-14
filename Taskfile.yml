@@ -11,6 +11,7 @@ vars:
   OSMIUM: docker compose --profile routing run --rm osmium
   OSRM: docker compose --profile routing run --rm --no-deps osrm
   LOCALSTACK: docker compose --profile lake
+  AIRFLOW: docker compose --profile core --profile orchestration
   NODE: docker compose --profile tools run --rm --no-deps node
   LAKE_BUCKET: nordlane-lake
   # localstack: S3 and Lambda in LocalStack (needs LOCALSTACK_AUTH_TOKEN). local: the
@@ -220,9 +221,11 @@ tasks:
     preconditions:
       - sh: test -n "{{.EXPORT_DB_PASSWORD}}"
         msg: "Set EXPORT_DB_PASSWORD in .env."
+      - sh: test -n "{{.AIRFLOW_DB_PASSWORD}}"
+        msg: "Set AIRFLOW_DB_PASSWORD in .env."
     cmds:
       # Passwords go in as environment variables, never on the command line: Task prints commands.
-      - '{{.COMPOSE}} exec -T -e EXPORT_DB_PASSWORD postgres psql -X -q -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < db/logins.sql'
+      - '{{.COMPOSE}} exec -T -e EXPORT_DB_PASSWORD -e AIRFLOW_DB_PASSWORD postgres psql -X -q -U {{.POSTGRES_USER}} -d {{.POSTGRES_DB}} < db/logins.sql'
 
   export:install:
     desc: Install the export service's Node packages from package-lock.json
@@ -299,6 +302,32 @@ tasks:
       LAKE_ENDPOINT_URL: 'http://127.0.0.1:{{.LOCALSTACK_HOST_PORT | default "14566"}}'
     cmds:
       - '{{.LOADER}} nordlane-load-bigquery --backend {{.LAKE_BACKEND}} --bucket {{.LAKE_BUCKET}}'
+
+  airflow:up:
+    desc: Build and start Airflow (api-server, scheduler, dag-processor); UI on http://localhost:18080
+    deps: [env:check]
+    preconditions:
+      - sh: test -n "$AIRFLOW_DB_PASSWORD" && test -n "$AIRFLOW_JWT_SECRET"
+        msg: "Set AIRFLOW_DB_PASSWORD and AIRFLOW_JWT_SECRET in .env, then run task db:logins."
+    cmds:
+      - '{{.AIRFLOW}} up -d --build --wait airflow-api-server airflow-scheduler airflow-dag-processor'
+
+  airflow:check:
+    desc: Build the Airflow image and check that every DAG imports (no services needed)
+    cmds:
+      # The core profile only makes the postgres service known to Compose; --no-deps
+      # keeps it from starting.
+      - '{{.AIRFLOW}} build airflow-api-server'
+      - >-
+        {{.AIRFLOW}} run --rm --no-deps
+        -e AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////tmp/airflow.db
+        -v ./orchestration/tests:/opt/nordlane/tests:ro
+        airflow-api-server python /opt/nordlane/tests/check_dags.py
+
+  airflow:down:
+    desc: Stop Airflow (keeps its database, logs and DuckDB file)
+    cmds:
+      - '{{.AIRFLOW}} stop airflow-api-server airflow-scheduler airflow-dag-processor'
 
   dbt:build:
     desc: "Run and test the dbt models (DuckDB from the lake; TARGET=bigquery for BigQuery)"

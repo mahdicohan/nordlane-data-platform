@@ -6,7 +6,8 @@ nordlane:
     # Reads the lake from data/lake (LAKE_BACKEND=local, CI).
     duckdb:
       type: duckdb
-      path: nordlane.duckdb
+      # Airflow keeps its own file in a volume (DUCKDB_PATH); local runs use this folder.
+      path: "{{ env_var('DUCKDB_PATH', 'nordlane.duckdb') }}"
       schema: nordlane
       threads: 4
       settings:
@@ -16,7 +17,8 @@ nordlane:
     # Reads the lake from the LocalStack bucket over S3.
     duckdb_localstack:
       type: duckdb
-      path: nordlane.duckdb
+      # Airflow keeps its own file in a volume (DUCKDB_PATH); local runs use this folder.
+      path: "{{ env_var('DUCKDB_PATH', 'nordlane.duckdb') }}"
       schema: nordlane
       threads: 4
       settings:
@@ -35,7 +37,8 @@ nordlane:
     bigquery:
       type: bigquery
       method: oauth
-      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      # Empty when BigQuery is not configured; parsing the project still works then.
+      project: "{{ env_var('GCP_PROJECT_ID', '') }}"
       dataset: nordlane
       location: "{{ env_var('BQ_LOCATION', 'EU') }}"
       threads: 4
