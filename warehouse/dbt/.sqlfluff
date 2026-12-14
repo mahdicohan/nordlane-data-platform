@@ -1,0 +1,34 @@
+# SQL style of the dbt project (task lint:sql). The dbt templater compiles each model
+# like dbt does; DuckDB is the target that needs no account. The Flyway migrations and
+# the generator SQL are not linted: they contain psql commands (\gexec, \getenv) and
+# Python query parameters (%(from_date)s) that sqlfluff cannot parse.
+[sqlfluff]
+dialect = duckdb
+templater = dbt
+max_line_length = 120
+# ST06: column order in SELECT (keys first, then attributes) is ours to choose.
+exclude_rules = ST06
+
+[sqlfluff:templater:dbt]
+project_dir = .
+profiles_dir = .
+# Compiling needs no data, so the plain DuckDB target works with either lake backend.
+target = duckdb
+
+[sqlfluff:indentation]
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower

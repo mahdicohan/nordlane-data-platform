@@ -17,7 +17,7 @@ attempts as (
         count(*) as attempts,
         sum(case when a.outcome = 'delivered' then 1 else 0 end) as delivered_parcels
     from {{ ref('stg_delivery_attempt') }} as a
-    inner join {{ ref('stg_stop') }} as s on s.stop_id = a.stop_id
+    inner join {{ ref('stg_stop') }} as s on a.stop_id = s.stop_id
     group by s.tour_id
 ),
 
@@ -32,15 +32,17 @@ select
     t.tour_id,
     coalesce(a.attempts, 0) as attempts,
     coalesce(a.delivered_parcels, 0) as delivered_parcels,
-    case when t.vehicle_code is null then 0
-         else (case t.wave when 'day' then c.day_paid_hours else c.evening_paid_hours end) * c.courier_per_hour
+    case
+        when t.vehicle_code is null then 0
+        else (case t.wave when 'day' then c.day_paid_hours else c.evening_paid_hours end) * c.courier_per_hour
     end as courier_cost_sek,
-    case when t.vehicle_code is null then 0
-         else v.fixed_cost_per_day_sek / t.vehicle_tours_that_day
+    case
+        when t.vehicle_code is null then 0
+        else v.fixed_cost_per_day_sek / t.vehicle_tours_that_day
     end as vehicle_day_cost_sek,
     case when t.vehicle_code is null then 0 else t.distance_km * v.cost_per_km_sek end as vehicle_km_cost_sek,
     case when t.vehicle_code is null then coalesce(a.attempts, 0) * c.partner_per_parcel else 0 end as partner_cost_sek
 from tour as t
 cross join cost as c
-left join {{ ref('vehicle_cost') }} as v on v.vehicle_type_code = t.vehicle_type_code
-left join attempts as a on a.tour_id = t.tour_id
+left join {{ ref('vehicle_cost') }} as v on t.vehicle_type_code = v.vehicle_type_code
+left join attempts as a on t.tour_id = a.tour_id

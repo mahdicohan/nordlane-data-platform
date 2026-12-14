@@ -25,13 +25,14 @@ select
     e.device_sequence,
     e.h3_cell
 from {{ ref('stg_parcel_event') }} as e
-left join {{ ref('stg_parcel') }} as p on p.tracking_code = e.tracking_code
-where true
-{% if var('ingested_before', none) %}
-    and e.ingested_at < cast('{{ var("ingested_before") }}' as timestamp)
-{% endif %}
-{% if is_incremental() %}
-    and e.ingested_at > (
-        select {{ dbt.dateadd('day', -var('lookback_days'), 'max(ingested_at)') }} from {{ this }}
-    )
-{% endif %}
+left join {{ ref('stg_parcel') }} as p on e.tracking_code = p.tracking_code
+where
+    true
+    {% if var('ingested_before', none) %}
+        and e.ingested_at < cast('{{ var("ingested_before") }}' as timestamp)
+    {% endif %}
+    {% if is_incremental() %}
+        and e.ingested_at > (
+            select {{ dbt.dateadd('day', -var('lookback_days'), 'max(ingested_at)') }} from {{ this }}
+        )
+    {% endif %}
