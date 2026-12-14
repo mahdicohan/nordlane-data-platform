@@ -76,6 +76,7 @@ jobs:
       - name: Install, type-check, test and build
         run: |
           task export:install
+          task export:lint
           task export:test
           task export:build
 
@@ -198,6 +199,11 @@ jobs:
         run: |
           task dbt:build LAKE_BACKEND=local INGESTED_BEFORE=2025-09-08
           task dbt:build LAKE_BACKEND=local
+
+      - name: Lint the dbt SQL
+        env:
+          UV_LOCKED: "1"
+        run: task lint:sql LAKE_BACKEND=local
 
       - name: Show database log on failure
         if: failure()

@@ -238,6 +238,11 @@ tasks:
       - '{{.NODE}} npm run typecheck'
       - '{{.NODE}} npm test'
 
+  export:lint:
+    desc: Lint and format-check the export service with Biome (FIX=1 applies the fixes)
+    cmds:
+      - '{{.NODE}} npm run {{if .FIX}}lint:fix{{else}}lint{{end}}'
+
   export:build:
     desc: Bundle the export service into services/export/dist/index.mjs
     cmds:
@@ -344,6 +349,13 @@ tasks:
       # the next build can continue incrementally (used by CI to test the incremental model).
       - >-
         uv run dbt build --target {{.DBT_TARGET}}{{if .INGESTED_BEFORE}} --full-refresh --vars '{"ingested_before": "{{.INGESTED_BEFORE}}"}'{{end}}
+
+  lint:sql:
+    desc: Lint the dbt SQL with sqlfluff (FIX=1 applies the automatic fixes)
+    dir: warehouse/dbt
+    env: *dbt_env
+    cmds:
+      - uv run sqlfluff {{if .FIX}}fix{{else}}lint{{end}} models tests
 
   dbt:seeds:
     desc: Write the dbt seeds (costs, KPI ranges) from the company profile
