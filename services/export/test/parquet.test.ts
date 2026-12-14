@@ -34,8 +34,22 @@ test("rows written to Parquet read back with the same values, nulls included", a
     { name: "zero_tailpipe", dataTypeID: 16 },
   ];
   const rows = [
-    { parcel_id: "9007199254740993", attempt_number: 1, distance_km: "42.5", delivered_at: "2025-11-28 17:42:05.123456+00", planned_delivery_date: "2025-11-28", zero_tailpipe: true },
-    { parcel_id: "2", attempt_number: null, distance_km: null, delivered_at: null, planned_delivery_date: null, zero_tailpipe: null },
+    {
+      parcel_id: "9007199254740993",
+      attempt_number: 1,
+      distance_km: "42.5",
+      delivered_at: "2025-11-28 17:42:05.123456+00",
+      planned_delivery_date: "2025-11-28",
+      zero_tailpipe: true,
+    },
+    {
+      parcel_id: "2",
+      attempt_number: null,
+      distance_km: null,
+      delivered_at: null,
+      planned_delivery_date: null,
+      zero_tailpipe: null,
+    },
   ];
   const read = await parquetReadObjects({ file: toParquet(fields, rows) });
   assert.equal(read.length, 2);

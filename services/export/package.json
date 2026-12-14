@@ -10,6 +10,8 @@
   "scripts": {
     "build": "esbuild src/handler.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
     "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
     "test": "node --test test/*.test.ts",
     "export:local": "node src/local.ts"
   },
@@ -19,6 +21,7 @@
     "pg": "8.23.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@types/node": "24.19.5",
     "@types/pg": "8.23.1",
     "esbuild": "0.28.2",

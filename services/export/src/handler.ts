@@ -25,8 +25,15 @@ export async function handler(event: ExportEvent = {}, context: LambdaContext) {
   const tables = event.tables ? TABLES.filter((t) => event.tables?.includes(t.name)) : TABLES;
   const db = await connect();
   try {
-    return await runExport(db, new S3Store(bucket), tables, BATCH_SIZE, () => context.getRemainingTimeInMillis(), RESERVE_MS,
-      SETTLE_SECONDS);
+    return await runExport(
+      db,
+      new S3Store(bucket),
+      tables,
+      BATCH_SIZE,
+      () => context.getRemainingTimeInMillis(),
+      RESERVE_MS,
+      SETTLE_SECONDS,
+    );
   } finally {
     await db.end();
   }
