@@ -43,6 +43,8 @@ tours as (
         sum(t.tour_cost_sek) as tour_cost_sek,
         -- Courier productivity is measured on evening home routes; day tours mostly fill
         -- lockers, with few stops and long drives.
+        sum(case when t.wave = 'evening' and t.vehicle_type_code = 'electric_van' then 1 else 0 end)
+            as evening_van_tours,
         sum(case when t.wave = 'evening' and t.vehicle_type_code = 'electric_van' then t.stops else 0 end)
             as evening_van_stops,
         sum(case when t.wave = 'evening' and t.vehicle_type_code = 'electric_van' then t.route_hours else 0 end)
@@ -77,6 +79,7 @@ select
     coalesce(t.partner_cost_sek, 0) as partner_cost_sek,
     coalesce(t.delivered_parcels, 0) * h.cost_per_parcel as handling_cost_sek,
     coalesce(t.tour_cost_sek, 0) + coalesce(t.delivered_parcels, 0) * h.cost_per_parcel as total_cost_sek,
+    coalesce(t.evening_van_tours, 0) as evening_van_tours,
     coalesce(t.evening_van_stops, 0) as evening_van_stops,
     coalesce(t.evening_van_route_hours, 0) as evening_van_route_hours,
     coalesce(t.evening_bike_stops, 0) as evening_bike_stops,
