@@ -9,7 +9,7 @@ All personal data in this project is synthetic. The sources below are real open 
 | Population per 1 km square, Stockholm county, 2024-12-31 | SCB, [Statistik på rutor](https://www.scb.se/vara-tjanster/oppna-data/oppna-geodata/statistik-pa-rutor/) (INSPIRE download) | CC0 | Where residents live inside each zone |
 | Residents per municipality and city district, 2024-12-31 | SCB (municipalities), Stockholms stad, Befolkningsöversikt 2024 (districts) | Published official statistics | Control totals for the population per zone (values in `config/company_profile.yaml`) |
 | OpenStreetMap, extract for Sweden of 2026-01-01 | [Geofabrik](https://download.geofabrik.de/europe/sweden.html) | ODbL 1.0 | Road network for travel times (`geo/derived/travel_calibration.csv`), addresses with postal codes (`geo/derived/postal_codes.csv`), candidate locker sites (`geo/derived/locker_sites.csv`) |
-| Daily weather, Stockholm, 2025-09-01 to 2026-01-31 | [Open-Meteo](https://open-meteo.com/) historical weather API | CC BY 4.0 | Delays, failed deliveries, darkness (`geo/derived/weather_daily.csv`) |
+| Daily weather, Stockholm, 2025-09-01 to 2026-01-31 | [Open-Meteo](https://open-meteo.com/) historical weather API | CC BY 4.0 | Delays, failed deliveries, darkness (`geo/derived/weather_daily.csv`); the same file is the warehouse's weather dimension (dbt seed `weather_day`) |
 
 ## Notes
 

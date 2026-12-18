@@ -4,6 +4,11 @@ One definition per KPI, used by every dashboard and report. The numbers come fro
 dbt marts in `nordlane_marts` (BigQuery) or `nordlane.duckdb`; the definitions here and
 the SQL in `warehouse/dbt` must stay the same.
 
+The catalogue is also available as data: `nordlane_reporting.rpt_metric_status` joins
+each KPI's definition and owner (seed `metric_definition`) with its normal range and
+its value on normal days and in the last 28 days with data. Dashboards read the
+definitions from there. A test fails when a KPI with a range has no definition.
+
 ## Rules for all metrics
 
 - **Rates are summed first, divided last.** `kpi_daily` stores numerators and
@@ -54,6 +59,11 @@ fails when the seeds and the profile differ.
 - Look at volume next to every rate. An on-time rate of 50% on 4 parcels says little.
 - Courier-level numbers depend on zone, wave and weather; they are for coaching, not for
   ranking people on one number.
+
+## Known issues
+
+- The definition texts exist twice: in this file and in
+  `warehouse/dbt/seeds/metric_definition.csv`. A change must be made in both.
 
 ## Planned
 
