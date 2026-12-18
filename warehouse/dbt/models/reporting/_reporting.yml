@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: rpt_daily_zone_kpi
+    description: >
+      One row per operating day and zone: kpi_daily with zone names, calendar flags and
+      weather. The main source of the dashboards; rates are divided after summing.
+    columns:
+      - name: zone_code
+        data_tests: [not_null]
+      - name: weather_class
+        description: Every delivery day lies inside the weather file.
+        data_tests: [not_null]
+
+  - name: rpt_zone_shape
+    description: Zone boundaries for filled maps (GEOGRAPHY on BigQuery, WKT text on DuckDB).
+    columns:
+      - name: zone_code
+        data_tests: [unique, not_null]
+      - name: zone_boundary
+        data_tests: [not_null]
+
+  - name: rpt_overload_curve
+    description: On-time rate by average stops per evening van tour (buckets of 5), over zone-days.
+    columns:
+      - name: stops_per_tour_from
+        data_tests: [unique, not_null]
+
+  - name: rpt_weather_effect
+    description: Service quality by weather class within dark and light evenings, against dry days.
+
+  - name: rpt_approx_vs_exact
+    description: Approximate against exact percentiles and distinct counts, per month.
+
+  - name: rpt_metric_status
+    description: >
+      The metric catalogue as data: definition, owner, normal range, and the value on
+      normal weekdays and in the last 28 days with data.
+    columns:
+      - name: metric
+        data_tests:
+          - relationships:
+              arguments: {to: ref('kpi_sanity_range'), field: kpi}
+      - name: min_value
+        description: Every defined metric has a normal range.
+        data_tests: [not_null]
+
+  - name: rpt_data_freshness
+    description: One row with the last delivery day, the newest ingested event and the build time.
+
+  - name: rpt_reconciliation
+    description: Monthly totals that must match between BigQuery and DuckDB.
+    columns:
+      - name: month_key
+        data_tests: [unique, not_null]
