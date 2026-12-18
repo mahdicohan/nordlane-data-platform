@@ -11,6 +11,17 @@ models:
       - name: zone_id
         data_tests: [unique, not_null]
 
+  - name: dim_weather_day
+    description: Daily Stockholm weather with the class the operations simulation used.
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+      - name: weather_class
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [dry, rain, snow, heavy_snow]}
+
   - name: dim_retailer
     columns:
       - name: retailer_id
