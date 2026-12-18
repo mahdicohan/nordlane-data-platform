@@ -28,9 +28,16 @@ models:
     marts:
       +schema: marts
       +materialized: table
+    # Small tables shaped for dashboards (Looker Studio, Metabase). They hold counts and
+    # sums; dashboards divide after summing, so any filter gives correct rates.
+    reporting:
+      +schema: reporting
+      +materialized: table
 
-# Seeds are written from config/company_profile.yaml (task dbt:seeds). The column types
-# are names both engines know (DuckDB accepts string and numeric as aliases).
+# Seeds are written from config/company_profile.yaml and geo/derived/weather_daily.csv
+# (task dbt:seeds), except metric_definition, which is maintained by hand next to
+# docs/metric-catalogue.md. The column types are names both engines know (DuckDB
+# accepts string and numeric as aliases).
 seeds:
   nordlane:
     +schema: reference
@@ -42,3 +49,16 @@ seeds:
       +column_types: {kpi: string, min_value: numeric, max_value: numeric}
     kpi_normal_period:
       +column_types: {from_date: date, to_date: date}
+    weather_day:
+      +column_types:
+        weather_date: date
+        weather_class: string
+        temperature_mean_c: numeric
+        precipitation_mm: numeric
+        rain_mm: numeric
+        snowfall_cm: numeric
+        wind_speed_max_kmh: numeric
+        sunset_local: string
+        is_dark_evening: boolean
+    metric_definition:
+      +column_types: {higher_is_better: boolean}

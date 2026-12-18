@@ -1,20 +1,48 @@
-"""Seeds for the dbt project, written from the company profile.
+"""Seeds for the dbt project, written from the company profile and the weather file.
 
-The warehouse computes costs and checks KPIs with the same numbers as the generator.
-They are written to warehouse/dbt/seeds as CSV and committed; a test fails when the
-committed files no longer match the profile, so the profile stays the single source.
+The warehouse computes costs, checks KPIs and classifies the weather with the same
+numbers and rules as the generator. The seeds are written to warehouse/dbt/seeds as CSV
+and committed; a test fails when the committed files no longer match their sources, so
+the profile and geo/derived/weather_daily.csv stay the single sources.
 """
 
 import argparse
 import csv
 import io
+from datetime import date
 from pathlib import Path
 
 from nordlane.checks import normal_days
+from nordlane.operations import day_conditions
 from nordlane.profile import add_profile_arguments, load_profile
 
 
-def seed_tables(profile: dict) -> dict[str, list[dict]]:
+def weather_rows(weather_csv: Path, profile: dict) -> list[dict]:
+    """One row per day of the weather file. The class and the dark-evening flag come from
+    day_conditions, the function the operations simulation uses, so the warehouse groups
+    days exactly as the simulation treated them. Measured values are copied as written."""
+    conditions = {day: (weather, dark) for day, weather, _, _, dark in day_conditions(weather_csv, profile)}
+    rows = []
+    with weather_csv.open(encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            weather, dark = conditions[date.fromisoformat(row["date"])]
+            rows.append(
+                {
+                    "weather_date": row["date"],
+                    "weather_class": weather,
+                    "temperature_mean_c": row["temperature_mean_c"],
+                    "precipitation_mm": row["precipitation_mm"],
+                    "rain_mm": row["rain_mm"],
+                    "snowfall_cm": row["snowfall_cm"],
+                    "wind_speed_max_kmh": row["wind_speed_max_kmh"],
+                    "sunset_local": row["sunset"][11:16],
+                    "is_dark_evening": str(dark).lower(),
+                }
+            )
+    return rows
+
+
+def seed_tables(profile: dict, weather_csv: Path) -> dict[str, list[dict]]:
     fleet, couriers, costs = profile["fleet"], profile["couriers"], profile["costs"]
     period = normal_days(profile)
     return {
@@ -46,6 +74,7 @@ def seed_tables(profile: dict) -> dict[str, list[dict]]:
         ]
         if period
         else [],
+        "weather_day": weather_rows(weather_csv, profile),
     }
 
 
@@ -60,9 +89,10 @@ def to_csv(rows: list[dict]) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     add_profile_arguments(parser)
+    parser.add_argument("--weather", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    for name, rows in seed_tables(load_profile(args.config, args.end_date)).items():
+    for name, rows in seed_tables(load_profile(args.config, args.end_date), args.weather).items():
         (args.out / f"{name}.csv").write_text(to_csv(rows), encoding="utf-8", newline="\n")
         print(f"{name}: {len(rows)} rows")
 

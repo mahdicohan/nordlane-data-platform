@@ -375,9 +375,9 @@ tasks:
       - uv run sqlfluff {{if .FIX}}fix{{else}}lint{{end}} models tests
 
   dbt:seeds:
-    desc: Write the dbt seeds (costs, KPI ranges) from the company profile
+    desc: Write the dbt seeds (costs, KPI ranges, weather) from the company profile and the weather file
     cmds:
-      - '{{.PYTHON}} nordlane-write-dbt-seeds --config config/company_profile.yaml --out warehouse/dbt/seeds'
+      - '{{.PYTHON}} nordlane-write-dbt-seeds --config config/company_profile.yaml --weather geo/derived/weather_daily.csv --out warehouse/dbt/seeds'
 
   dbt:docs:
     desc: Generate the dbt documentation site (warehouse/dbt/target)
