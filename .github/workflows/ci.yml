@@ -205,6 +205,11 @@ jobs:
           UV_LOCKED: "1"
         run: task lint:sql LAKE_BACKEND=local
 
+      - name: Check that the rendered DuckDB SQL is current
+        env:
+          UV_LOCKED: "1"
+        run: task sql:check LAKE_BACKEND=local
+
       - name: Show database log on failure
         if: failure()
         run: docker compose --profile core logs postgres
