@@ -374,6 +374,20 @@ tasks:
     cmds:
       - uv run sqlfluff {{if .FIX}}fix{{else}}lint{{end}} models tests
 
+  sql:render:
+    desc: Write the compiled SQL of the reporting models to warehouse/sql (BigQuery only with GCP_PROJECT_ID)
+    dir: warehouse/dbt
+    env: *dbt_env
+    cmds:
+      - uv run python ../sql/render_sql.py --out ../sql duckdb{{if .GCP_PROJECT_ID}} bigquery{{end}}
+
+  sql:check:
+    desc: Fail when warehouse/sql/duckdb no longer matches the dbt models (CI)
+    dir: warehouse/dbt
+    env: *dbt_env
+    cmds:
+      - uv run python ../sql/render_sql.py --out ../sql --check duckdb
+
   dbt:seeds:
     desc: Write the dbt seeds (costs, KPI ranges, weather) from the company profile and the weather file
     cmds:
