@@ -66,8 +66,8 @@ measures as (
         p.month_key,
         'distinct_parcels_with_events' as measure,
         p.sample_rows,
-        cast(p.approx_distinct as {{ dbt.type_float() }}) as approximate_value,
-        cast(p.exact_distinct as {{ dbt.type_float() }}) as exact_value
+        cast(p.approx_distinct as {{ float64() }}) as approximate_value,
+        cast(p.exact_distinct as {{ float64() }}) as exact_value
     from parcels as p
 )
 

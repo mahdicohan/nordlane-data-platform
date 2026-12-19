@@ -60,15 +60,15 @@ eta as (
 wide as (
     select
         d.window_name,
-        cast(d.on_time_rate as {{ dbt.type_float() }}) as on_time_rate,
-        cast(d.first_attempt_success_rate as {{ dbt.type_float() }}) as first_attempt_success_rate,
-        cast(d.cost_per_delivered_parcel_sek as {{ dbt.type_float() }}) as cost_per_delivered_parcel_sek,
-        cast(d.realised_revenue_per_parcel_sek as {{ dbt.type_float() }}) as realised_revenue_per_parcel_sek,
-        cast(d.stops_per_route_hour_van as {{ dbt.type_float() }}) as stops_per_route_hour_van,
-        cast(d.stops_per_route_hour_bike as {{ dbt.type_float() }}) as stops_per_route_hour_bike,
-        cast(e.eta_error_p50_minutes as {{ dbt.type_float() }}) as eta_error_p50_minutes,
-        cast(e.eta_error_p90_minutes as {{ dbt.type_float() }}) as eta_error_p90_minutes,
-        cast(d.zero_tailpipe_share as {{ dbt.type_float() }}) as zero_tailpipe_share
+        cast(d.on_time_rate as {{ float64() }}) as on_time_rate,
+        cast(d.first_attempt_success_rate as {{ float64() }}) as first_attempt_success_rate,
+        cast(d.cost_per_delivered_parcel_sek as {{ float64() }}) as cost_per_delivered_parcel_sek,
+        cast(d.realised_revenue_per_parcel_sek as {{ float64() }}) as realised_revenue_per_parcel_sek,
+        cast(d.stops_per_route_hour_van as {{ float64() }}) as stops_per_route_hour_van,
+        cast(d.stops_per_route_hour_bike as {{ float64() }}) as stops_per_route_hour_bike,
+        cast(e.eta_error_p50_minutes as {{ float64() }}) as eta_error_p50_minutes,
+        cast(e.eta_error_p90_minutes as {{ float64() }}) as eta_error_p90_minutes,
+        cast(d.zero_tailpipe_share as {{ float64() }}) as zero_tailpipe_share
     from daily as d
     inner join eta as e on d.window_name = e.window_name
 ),
