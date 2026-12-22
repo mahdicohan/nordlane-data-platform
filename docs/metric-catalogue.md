@@ -30,6 +30,7 @@ definitions from there. A test fails when a KPI with a range has no definition.
 | Metric | Definition | Numerator / denominator (`kpi_daily`) | Range on normal days | Owner |
 |---|---|---|---|---|
 | On-time rate | Share of home deliveries with a time window whose first attempt happened inside the window. Early counts as not on time. Locker parcels and parcels without a window are excluded. | `on_time_first_attempts` / `windowed_first_attempts` | 88% to 95% | Head of Operations |
+| Early and late share | Share of home deliveries with a time window whose first attempt came before the window opened, or after it closed. Together with the on-time rate they add up to 100%. Not gated: they explain a low on-time rate. | `early_first_attempts` / `windowed_first_attempts`, `late_first_attempts` / `windowed_first_attempts` | Not gated | Routing and Planning lead |
 | First-attempt success rate | Share of attempted parcels delivered at the first attempt (home or locker). | `first_attempt_successes` / `first_attempts` | 92% to 97% | Head of Operations |
 | ETA error P50 / P90 | Absolute difference in minutes between the arrival time promised to the recipient (`planned_arrival`) and the real arrival, per stop; median and 90th percentile. | From `fct_stop.eta_error_minutes` | 5 to 12 min / 20 to 40 min | Routing and Planning lead |
 | Return rate | Share of parcels with a return request. Reported by delivery month, because returns arrive weeks later. | `returned_parcels` / `parcels_planned` | Not gated (seasonal) | Customer Success |

@@ -22,6 +22,12 @@ parcels as (
         sum(case when is_first_attempt_success then 1 else 0 end) as first_attempt_successes,
         sum(case when is_first_attempt_on_time is not null then 1 else 0 end) as windowed_first_attempts,
         sum(case when is_first_attempt_on_time then 1 else 0 end) as on_time_first_attempts,
+        -- A missed window is either too early or too late; the two have different causes
+        -- (short drives in the city, long drives in the suburbs) and different fixes.
+        sum(case when is_first_attempt_on_time is not null and first_attempt_at < window_start then 1 else 0 end)
+            as early_first_attempts,
+        sum(case when is_first_attempt_on_time is not null and first_attempt_at > window_end then 1 else 0 end)
+            as late_first_attempts,
         sum(case when is_returned then 1 else 0 end) as returned_parcels,
         sum(realised_revenue_sek) as realised_revenue_sek
     from "nordlane"."nordlane_marts"."fct_parcel"
@@ -67,6 +73,8 @@ select
     coalesce(p.first_attempt_successes, 0) as first_attempt_successes,
     coalesce(p.windowed_first_attempts, 0) as windowed_first_attempts,
     coalesce(p.on_time_first_attempts, 0) as on_time_first_attempts,
+    coalesce(p.early_first_attempts, 0) as early_first_attempts,
+    coalesce(p.late_first_attempts, 0) as late_first_attempts,
     coalesce(p.returned_parcels, 0) as returned_parcels,
     coalesce(p.realised_revenue_sek, 0) as realised_revenue_sek,
     coalesce(t.tours, 0) as tours,
