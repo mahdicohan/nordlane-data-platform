@@ -11,6 +11,8 @@ select
     k.first_attempt_successes,
     k.windowed_first_attempts,
     k.on_time_first_attempts,
+    k.early_first_attempts,
+    k.late_first_attempts,
     k.returned_parcels,
     k.realised_revenue_sek,
     k.tours,
