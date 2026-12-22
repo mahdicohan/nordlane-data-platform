@@ -62,3 +62,5 @@ seeds:
         is_dark_evening: boolean
     metric_definition:
       +column_types: {higher_is_better: boolean}
+    story_day:
+      +column_types: {story_code: string, story_label: string, story_date: date}

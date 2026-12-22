@@ -42,6 +42,19 @@ def weather_rows(weather_csv: Path, profile: dict) -> list[dict]:
     return rows
 
 
+# Short names of the stories that happen on one day, for dashboard labels.
+STORY_DAY_LABELS = {"black_friday_zone_overload": "Black Friday", "heavy_snow": "Heavy snow"}
+
+
+def story_days(profile: dict) -> list[dict]:
+    """The one-day stories of the profile with their dates, so dashboards can offer
+    them as periods without repeating the dates."""
+    return [
+        {"story_code": code, "story_label": label, "story_date": profile["stories"][code]["date"]}
+        for code, label in STORY_DAY_LABELS.items()
+    ]
+
+
 def seed_tables(profile: dict, weather_csv: Path) -> dict[str, list[dict]]:
     fleet, couriers, costs = profile["fleet"], profile["couriers"], profile["costs"]
     period = normal_days(profile)
@@ -75,6 +88,7 @@ def seed_tables(profile: dict, weather_csv: Path) -> dict[str, list[dict]]:
         if period
         else [],
         "weather_day": weather_rows(weather_csv, profile),
+        "story_day": story_days(profile),
     }
 
 
