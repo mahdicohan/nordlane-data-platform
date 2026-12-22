@@ -31,3 +31,9 @@ def test_weather_classes_match_the_simulation():
     # Sunset before the evening wave from late October, so mid-December evenings are dark.
     assert rows["2025-12-15"]["is_dark_evening"] == "true"
     assert rows["2025-09-01"]["is_dark_evening"] == "false"
+
+
+def test_story_days_come_from_the_profile():
+    rows = {r["story_code"]: r for r in seed_tables(PROFILE, WEATHER)["story_day"]}
+    assert rows["black_friday_zone_overload"]["story_date"] == "2025-11-28"
+    assert rows["heavy_snow"]["story_date"] == "2026-01-02"
