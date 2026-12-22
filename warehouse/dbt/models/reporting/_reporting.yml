@@ -20,6 +20,14 @@ models:
       - name: zone_boundary
         data_tests: [not_null]
 
+  - name: rpt_zone_map
+    description: >
+      One row per named period and zone with the zone's shape and summed counts, for
+      the zone map (one polygon per zone and selected period).
+    columns:
+      - name: zone_boundary
+        data_tests: [not_null]
+
   - name: rpt_overload_curve
     description: On-time rate by average stops per evening van tour (buckets of 5), over zone-days.
     columns:

@@ -28,6 +28,7 @@ MODELS = [
     "kpi_daily",
     "rpt_daily_zone_kpi",
     "rpt_zone_shape",
+    "rpt_zone_map",
     "rpt_overload_curve",
     "rpt_weather_effect",
     "rpt_approx_vs_exact",

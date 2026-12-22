@@ -30,3 +30,11 @@ select
 from {{ ref('rpt_weather_effect') }}
 group by is_dark_evening, weather_class
 having count(*) > 1
+union all
+select
+    'rpt_zone_map' as model_name,
+    period_name as first_key,
+    zone_code as second_key
+from {{ ref('rpt_zone_map') }}
+group by period_name, zone_code
+having count(*) > 1
