@@ -10,14 +10,16 @@ rebuilt and its numbers checked. All logic lives in the dbt reporting layer
 
 ![Operations overview](../../docs/images/005-data-studio-overview-page-1.png)
 
+![Zones and capacity](../../docs/images/006-data-studio-zones-page-2.png)
+
 | Page | Status |
 |---|---|
 | Operations overview | Built and checked |
-| Zones and capacity | Planned |
+| Zones and capacity | Built and checked |
 | Engine comparison | Planned |
 | Definitions | Planned |
 
-## Data source
+## Data sources
 
 `nordlane rpt_daily_zone_kpi`: BigQuery, project `nordlane-data`, dataset
 `nordlane_reporting`, table `rpt_daily_zone_kpi` (one row per operating day and zone).
@@ -79,6 +81,71 @@ Fridays with the filter `iso_weekday = 5`.
 | Heavy snow on 2 January | On-time rate by day | 2 to 9 Jan 2026, Fridays |
 | Returns follow deliveries | Return rate by month | All |
 
+## Page 2: Zones and capacity
+
+Canvas 1440 x 1520 (taller than page 1, so the zone table shows all 13 zones and the
+weather table all 6 rows without paging). Same theme as page 1.
+
+**Data sources.** All three use owner's credentials; the rate fields are the same sum
+divided by sum formulas as on page 1.
+
+| Source | Table | Grain | Extra settings |
+|---|---|---|---|
+| `nordlane rpt_zone_map` | `rpt_zone_map` | period and zone | `zone_boundary` type Geospatial; `period_name` shown as **Period**, `period_sort` aggregation None; Early share and Late share divide `early_first_attempts` and `late_first_attempts` by `windowed_first_attempts`; Stops per evening van tour = `SUM(evening_van_stops) / SUM(evening_van_tours)` |
+| `nordlane rpt_overload_curve` | `rpt_overload_curve` | 5-stop bucket | `stops_per_tour_from` aggregation None; `zone_days` shown as **Zone-days** |
+| `nordlane rpt_weather_effect` | `rpt_weather_effect` | darkness and weather class | `weather_severity` aggregation None; **Evening** = `CASE WHEN is_dark_evening THEN "Dark" ELSE "Light" END`; `on_time_rate_vs_dry` shown as **vs dry days** with aggregation Average (one row per group, so the average is the value) |
+
+**Period control.** Drop-down on `period_name`, single select, default **Whole
+period**, sorted by `period_sort`. It filters the maps and the zone table only. With no
+selection Data Studio would add up all periods (whole period, months, normal weekdays,
+story days); the Operating days column shows this at once, because it must read 131 for
+the whole period and 1 for a story day.
+
+**Maps.** Three filled maps, one per measure, side by side (small multiples): Location
+`zone_code`, Geospatial field `zone_boundary`, tooltip Zone, border `#9AA8BF`, opacity
+70%, default viewport set to the 13 zones.
+
+| Map | Colour scale |
+|---|---|
+| On-time rate | min `#F29350`, max `#6EA4F2` |
+| Early share | min `#2A4470`, max `#F29350` |
+| Late share | min `#2A4470`, max `#F29350` |
+
+Each map scales its colours to the period shown (the legend gives the range), so orange
+means "worst zone in this period", not a fixed limit. The same colour can mean 77% on
+one period and 30% on another.
+
+**Zone table.** Zone, operating days, parcels planned (bar), on-time rate (2 decimals,
+orange text below 0.88), early and late share (1 decimal, heatmap), cost per delivered
+parcel, zero-tailpipe share, stops per evening van tour. Sorted by on-time rate,
+weakest zone first. Early and late have no normal range in the metric catalogue, so
+they get a heatmap (more or less) and no limit colour.
+
+**Overload curve.** Combo chart: on-time rate per bucket of stops per evening van tour
+(line, left axis 0.4 to 1, reference line 0.88) and the zone-days in each bucket (bars,
+right axis). It always shows the whole data window. The axis is categorical: buckets
+without zone-days (105 to 140) are left out.
+
+**Weather effect.** Table by evening (dark or light) and weather, sorted by darkness
+and severity; on-time rate orange below 0.88. Days are split by darkness first, because
+snow only falls in the dark season (see `rpt_weather_effect`). No heatmap: heavy snow
+rests on 2 days and snow on 5, and a strong colour would make these small samples look
+more certain than they are.
+
+### Why the maps read a period table
+
+A filled map draws one polygon per row, and Data Studio limits the vertices it draws
+(100,000 or 1,000,000, a setting on the chart). Reading the daily table would repeat
+every zone boundary once per day: about 440,000 vertices for the whole period, so with
+the lower limit only 5 zones appeared, and with the higher limit the map was slow and
+would break as the data grows. A blend of the daily KPIs with the zone shapes was not
+possible, because a blend cannot carry a geospatial field.
+
+`rpt_zone_map` therefore sums the daily KPIs per zone for a fixed list of named
+periods (whole period, normal weekdays, each month, the story days) and joins the
+simplified boundaries once per row: 13 rows per period, whatever the length of the
+data. The price is that the maps offer named periods, not free date ranges.
+
 ## Checking the numbers
 
 `checks/check_tiles.sql` and `checks/check_stories.sql` compute the same values
@@ -105,6 +172,24 @@ same values in every setting, apart from rounding.
 The September to October on-time rate (90.40%) is lower than the KPI gate's 90.6%
 because the gate counts weekdays only and the report all operating days.
 
+### Page 2
+
+`checks/check_zones.sql` (zone table for the whole period, Black Friday and heavy snow)
+and `checks/check_capacity.sql` (weather table and overload curve) compute the values
+from the daily rows of `rpt_daily_zone_kpi`, not from the page 2 tables, so they also
+check that those tables sum correctly. Results when the page was built:
+
+| Check | Result |
+|---|---|
+| Whole period | 13 zones, 131 operating days each; on-time from 77.52% (Huddinge) to 94.08% (Enskede-Årsta-Vantör) |
+| Early and late | inner city early (Norra innerstaden 13.6% early, 3.5% late), far suburbs late (Huddinge 22.3%, Nacka 18.1%, Lidingö 17.6% late) |
+| Black Friday | Västerort 43.00% on-time, 57.0% late, 149.4 stops per evening van tour |
+| Heavy snow | Nacka 29.25%, Huddinge 30.81%, Lidingö 39.27% on-time; Norra innerstaden 92.27%, Kungsholmen 89.69% |
+| Weather, dark evenings vs dry | rain -3.5, snow -12.2, heavy snow -26.4 points |
+| Overload curve | 87% to 90% from 55 to 80 stops per tour (most zone-days), 83% to 86% from 85 to 95, 43.00% at 145 (one zone-day) |
+
+The report showed the same values, apart from rounding.
+
 ## Known issues
 
 - January's return rate (7.1%) is incomplete, not low: returns of parcels delivered
@@ -117,3 +202,5 @@ because the gate counts weekdays only and the report all operating days.
   the normal band is a narrow strip at the right.
 - Data Studio has no fields for exact position or size; the layout follows the grid
   and the align and distribute commands.
+- A filled map cannot read a blended data source with a geospatial field, and its
+  vertex limit rules out daily rows; see "Why the maps read a period table".
