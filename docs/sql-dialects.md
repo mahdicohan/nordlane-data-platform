@@ -87,6 +87,29 @@ BigQuery's value matches the area of the square on a sphere with the mean Earth 
 gives about 0.5% more. The difference does not matter for the dashboards; area-based
 pricing or reporting would have to pick one model and state it.
 
+### Both engines in one report
+
+The online report runs on BigQuery and cannot read the local DuckDB file. `task
+bi:engine-snapshot` therefore writes DuckDB's values from `rpt_approx_vs_exact` and
+`rpt_reconciliation` to the seed `engine_snapshot.csv` (with the export date), and
+`rpt_engine_comparison` puts them next to BigQuery's values. A Cloud Storage external
+table would be live, but needs billing; the seed is free and keeps DuckDB's numbers in
+Git. The test `assert_engines_agree` fails the BigQuery build when a total or an exact
+value differs from DuckDB's, or when a measure has no DuckDB value: a real engine
+difference, or a snapshot that is out of date.
+
+Result on 25 December 2026 (snapshot of the full local build):
+
+| Values | Measures | Largest difference, BigQuery against DuckDB |
+|---|---|---|
+| Monthly totals (`rpt_reconciliation`) | 50 | 0 |
+| Exact ETA percentiles and distinct counts | 16 | 0.0000003 minutes (floating point) |
+| Approximate ETA percentiles and distinct counts | 16 | 122,887 parcels (23.6%) |
+
+Totals and exact values agree; only the approximate values differ, and the gap comes
+from DuckDB's distinct-count sketch (8.4% below to 30.9% above the exact count, by
+month), not from the data.
+
 ### Totals
 
 `rpt_reconciliation` holds monthly totals (parcels, deliveries, first attempts, on-time

@@ -352,7 +352,7 @@ tasks:
       - '{{.METABASE}} stop metabase'
 
   dbt:build:
-    desc: "Run and test the dbt models (DuckDB from the lake; TARGET=bigquery for BigQuery)"
+    desc: "Run and test the dbt models (DuckDB from the lake; TARGET=bigquery for BigQuery, SELECT=\"model ...\" for some)"
     dir: warehouse/dbt
     vars: &dbt_vars
       DBT_TARGET: '{{if .TARGET}}{{.TARGET}}{{else if eq .LAKE_BACKEND "localstack"}}duckdb_localstack{{else}}duckdb{{end}}'
@@ -365,7 +365,7 @@ tasks:
       # INGESTED_BEFORE rebuilds the events fact from scratch, only up to that time, so
       # the next build can continue incrementally (used by CI to test the incremental model).
       - >-
-        uv run dbt build --target {{.DBT_TARGET}}{{if .INGESTED_BEFORE}} --full-refresh --vars '{"ingested_before": "{{.INGESTED_BEFORE}}"}'{{end}}
+        uv run dbt build --target {{.DBT_TARGET}}{{if .SELECT}} --select {{.SELECT}}{{end}}{{if .INGESTED_BEFORE}} --full-refresh --vars '{"ingested_before": "{{.INGESTED_BEFORE}}"}'{{end}}
 
   lint:sql:
     desc: Lint the dbt SQL with sqlfluff (FIX=1 applies the automatic fixes)
@@ -387,6 +387,13 @@ tasks:
     env: *dbt_env
     cmds:
       - uv run python ../sql/render_sql.py --out ../sql --check duckdb
+
+  bi:engine-snapshot:
+    desc: Write the DuckDB results the BigQuery report compares against (seed engine_snapshot)
+    dir: warehouse/dbt
+    env: *dbt_env
+    cmds:
+      - uv run python ../sql/export_engine_snapshot.py
 
   dbt:seeds:
     desc: Write the dbt seeds (costs, KPI ranges, weather) from the company profile and the weather file

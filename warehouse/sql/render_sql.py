@@ -35,6 +35,7 @@ MODELS = [
     "rpt_metric_status",
     "rpt_data_freshness",
     "rpt_reconciliation",
+    "rpt_engine_comparison",
 ]
 TARGETS = {"duckdb": "duckdb", "bigquery": "bigquery"}
 
