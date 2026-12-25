@@ -61,3 +61,13 @@ models:
     columns:
       - name: month_key
         data_tests: [unique, not_null]
+
+  - name: rpt_engine_comparison
+    description: >
+      Each measure of rpt_approx_vs_exact and rpt_reconciliation on the engine the model
+      is built on, against the DuckDB snapshot in the seed engine_snapshot.
+    columns:
+      - name: value_kind
+        data_tests:
+          - accepted_values:
+              arguments: {values: [approximate, exact, total]}

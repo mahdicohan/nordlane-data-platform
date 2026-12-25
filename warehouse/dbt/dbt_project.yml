@@ -36,8 +36,8 @@ models:
 
 # Seeds are written from config/company_profile.yaml and geo/derived/weather_daily.csv
 # (task dbt:seeds), except metric_definition, which is maintained by hand next to
-# docs/metric-catalogue.md. The column types are names both engines know (DuckDB
-# accepts string and numeric as aliases).
+# docs/metric-catalogue.md, and engine_snapshot (task bi:engine-snapshot). The column
+# types are names both engines know (DuckDB accepts string and numeric as aliases).
 seeds:
   nordlane:
     +schema: reference
@@ -64,3 +64,13 @@ seeds:
       +column_types: {higher_is_better: boolean}
     story_day:
       +column_types: {story_code: string, story_label: string, story_date: date}
+    # Written by task bi:engine-snapshot from the local DuckDB build. value needs 64-bit
+    # floats: numeric is DECIMAL(18,3) on DuckDB and would cut ETA errors to 3 decimals.
+    engine_snapshot:
+      +column_types:
+        check_group: string
+        month_key: integer
+        measure: string
+        value_kind: string
+        value: "{{ 'float64' if target.type == 'bigquery' else 'double' }}"
+        exported_on: date
